@@ -1,0 +1,42 @@
+\name{ocrformulas}
+\alias{ocrformulas}
+\alias{ocr_validate}
+\alias{ocr_info}
+\alias{ocr_models}
+\alias{ocr_install}
+\alias{ocr_read}
+\alias{ocr_tables}
+\title{Local model catalogue and document inference}
+\description{Read versioned JSON formulas and run experimental CPU pipelines.}
+\usage{
+ocr_models()
+ocr_info(model = "pleias-tables")
+ocr_validate(path)
+ocr_install(model = "pleias-tables", offline = FALSE)
+ocr_read(input, model = "pleias-tables", preset = "default",
+         pages = NULL, width = NULL, height = NULL, offline = FALSE)
+ocr_tables(result)
+}
+\arguments{
+\item{model}{Formula ID returned by ocr_models.}
+\item{path}{Local formula JSON file.}
+\item{offline}{Require checksum-verified cached model files.}
+\item{input}{PDF path or data frame with character text and numeric x0, y0, x1, y1
+from top left for Pleias. For Paddle, a cropped line PNG path, grayscale matrix
+or RGB array of values between zero and one.}
+\item{preset}{Named settings controlling group membership or line review.}
+\item{pages}{Optional one-based PDF page numbers.}
+\item{width,height}{Page dimensions for positioned text, in box units.}
+\item{result}{Pleias document returned by ocr_read.}
+}
+\value{A catalogue data frame, formula list (invisible for validation), named
+artifact paths for installation, or a document with pages and line groups.
+Paddle returns text, confidence, review flag and provenance. ocr_tables
+returns a list of long data frames with one row per source line.}
+\details{Set options ocrformulas.catalogue and ocrformulas.cache to local
+directories. Model files download from Hugging Face when missing unless offline.
+Pleias uses embedded text and geometry only. Span classes are raw predictions.}
+\examples{
+ocr_models()
+ocr_info()$presets
+}

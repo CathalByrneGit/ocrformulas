@@ -1,0 +1,45 @@
+# Run from the package root with the sibling catalogue checked out.
+library(ocrformulas)
+root <- "../ocr-formulas"
+options(ocrformulas.catalogue=file.path(root,"formulas"))
+for (path in list.files(getOption("ocrformulas.catalogue"),full.names=TRUE)) {
+  ocr_validate(path)
+  stopifnot(identical(tools::md5sum(path)[[1]],
+                      tools::md5sum(file.path("inst/formulas",basename(path)))[[1]]))
+}
+m <- ocrformulas:::load_rel2(ocr_install(offline=TRUE))
+paths <- list.files(file.path(root,"fixtures"),"[.]json$",full.names=TRUE)
+stopifnot(length(paths)>0)
+for (path in paths) {
+  d <- jsonlite::read_json(path,simplifyVector=TRUE)
+  x <- data.frame(text=d$lines$text,do.call(rbind,d$lines$bbox))[d$order+1,]
+  names(x) <- c("text","x0","y0","x1","y1")
+  a <- ocrformulas:::features(x,d$width,d$height,m$glyph)
+  stopifnot(max(abs(a$ge-d$ge))<1e-6,max(abs(a$f[,1:18]-d$feats[,1:18]))<1e-6)
+  b <- ocrformulas:::infer(m$net,d$feats,d$ge)
+  stopifnot(setequal(names(b),names(d$out)))
+  delta <- max(vapply(names(b),function(k) max(abs(b[[k]]-d$out[[k]])),numeric(1)))
+  stopifnot(delta<0.001)
+  ref <- ocrformulas:::decode(x,b,0.5)
+  actual <- ocr_tables(ocr_read(x,width=d$width,height=d$height,offline=TRUE))
+  stopifnot(length(ref)==nrow(d$tables),length(actual)==length(ref))
+  for (j in seq_along(ref)) {
+    t <- ref[[j]]
+    ids <- as.character(t$line-1)
+    expected <- function(key) as.integer(d$tables[[key]][j,ids])
+    stopifnot(all(t$line==d$tables$idx[[j]]+1),
+              all(t$row==expected("rowg")+1), all(t$column==expected("colg")+1),
+              all(t$colspan_class==expected("cspan")), all(t$rowspan_class==expected("rspan")),
+              all(t$cell==d$cellg[t$line]+1), all(t$header==(d$cls[t$line]==9)))
+  }
+  cat(basename(path),"max error",delta,"tables",length(actual),
+      "text-only matches reference groups",
+      identical(lapply(actual,function(t)t[,c("line","row","column")]),
+                lapply(ref,function(t)t[,c("line","row","column")])),"\n")
+}
+id <- "ppocr-v5-english-line"
+chars <- ocrformulas:::paddle_chars(ocr_install(id,offline=TRUE)[["config"]])
+stopifnot(length(chars)==436,all(c(letters,LETTERS,".","'") %in% chars))
+line <- ocr_read(file.path(root,"fixtures/line.png"),id,offline=TRUE)
+stopifnot(line$text=="Invoice 12345")
+cat(line$text,line$confidence,"\n")

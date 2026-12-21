@@ -1,0 +1,15 @@
+library(ocrformulas)
+stopifnot("pleias-tables" %in% ocr_models()$model)
+fails <- function(expr) inherits(try(expr,silent=TRUE),"try-error")
+stopifnot(fails(ocr_info("../bad")))
+options(ocrformulas.cache=tempfile())
+stopifnot(fails(ocr_install(offline=TRUE)))
+bad <- ocr_info()
+bad$artifacts$network$path <- "../bad.onnx"
+tmp <- tempfile()
+jsonlite::write_json(bad,tmp,auto_unbox=TRUE)
+stopifnot(fails(ocr_validate(tmp)))
+bad <- ocr_info()
+bad$command <- "unsupported"
+jsonlite::write_json(bad,tmp,auto_unbox=TRUE)
+stopifnot(fails(ocr_validate(tmp)))

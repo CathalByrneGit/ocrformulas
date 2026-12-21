@@ -1,0 +1,11 @@
+Package: ocrformulas
+Title: Local Document Models from Versioned Formulas
+Version: 0.1.0
+Author: OCR Formulas contributors
+Maintainer: OCR Formulas contributors <ocrformulas@example.org>
+Description: Validates and caches model artifacts and runs table relationship
+    inference on positioned text using native ONNX Runtime bindings.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Imports: digest, jsonlite, onnxr
+Suggests: pdftools, png
