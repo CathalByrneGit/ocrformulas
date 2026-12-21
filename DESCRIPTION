@@ -1,8 +1,8 @@
 Package: ocrformulas
 Title: Local Document Models from Versioned Formulas
 Version: 0.1.5
-Author: OCR Formulas contributors
-Maintainer: OCR Formulas contributors <ocrformulas@example.org>
+URL: https://cathalbyrnegit.github.io/ocrformulas/, https://github.com/CathalByrneGit/ocrformulas
+Authors@R: person("OCR Formulas contributors", role = c("aut", "cre"), email = "ocrformulas@example.org")
 Description: Validate and cache model artifacts for local document recognition.
     Read pages, line crops and table structure in R through ONNX models.
 License: MIT + file LICENSE

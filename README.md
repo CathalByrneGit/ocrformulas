@@ -1,6 +1,7 @@
 # ocrformulas
 
 See [NEWS.md](NEWS.md) for release history.
+See the [documentation site](https://cathalbyrnegit.github.io/ocrformulas/) for the API reference and current catalogue.
 
 Run document models locally from R. [ocr-formulas](https://github.com/CathalByrneGit/ocr-formulas) owns the model catalogue, artifact pins, presets and verification records. This package implements the supported pipelines through onnxr. Its bundled snapshot supports existing callers and offline discovery.
 
