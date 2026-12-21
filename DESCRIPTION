@@ -1,6 +1,6 @@
 Package: ocrformulas
 Title: Local Document Models from Versioned Formulas
-Version: 0.1.1
+Version: 0.1.2
 Author: OCR Formulas contributors
 Maintainer: OCR Formulas contributors <ocrformulas@example.org>
 Description: Validates and caches model artifacts and runs table relationship

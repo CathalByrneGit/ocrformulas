@@ -22,7 +22,7 @@ ocr_tables(result)
 \item{path}{Local formula JSON file.}
 \item{offline}{Require checksum-verified cached model files.}
 \item{input}{PDF path or data frame with character text and numeric x0, y0, x1, y1
-from top left for Pleias. For Paddle, a cropped line PNG path, grayscale matrix
+from top left for Pleias. For Paddle, a cropped line or full page PNG path, grayscale matrix
 or RGB array of values between zero and one.}
 \item{preset}{Named settings controlling group membership or line review.}
 \item{pages}{Optional one-based PDF page numbers.}
@@ -31,7 +31,7 @@ or RGB array of values between zero and one.}
 }
 \value{A catalogue data frame, formula list (invisible for validation), named
 artifact paths for installation, or a document with pages and line groups.
-Paddle returns text, confidence, review flag and provenance. ocr_tables
+Paddle page mode also accepts scanned PDFs and returns document pages with pixel boxes at 150 DPI. Paddle line mode returns text, confidence, review flag and provenance. ocr_tables
 returns a list of long data frames with one row per source line.}
 \details{Set options ocrformulas.catalogue and ocrformulas.cache to local
 directories. Model files download from Hugging Face when missing unless offline.

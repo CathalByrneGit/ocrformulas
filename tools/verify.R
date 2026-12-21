@@ -52,3 +52,34 @@ stopifnot(length(chars)==436,all(c(letters,LETTERS,".","'") %in% chars))
 line <- ocr_read(file.path(root,"fixtures/line.png"),id,offline=TRUE)
 stopifnot(line$text=="Invoice 12345")
 cat(line$text,line$confidence,"\n")
+root <- "../ocr-formulas/fixtures/invoices"
+expected <- jsonlite::read_json(file.path(root,"expected.json"),simplifyVector=TRUE)
+id <- "ppocr-v5-english"
+check_page <- function(p,name) {
+  lines <- p$lines
+  stopifnot(all(lines$x0>=0),all(lines$x1<=p$width),all(lines$y0>=0),
+            all(lines$y1<=p$height),all(lines$x0<lines$x1),all(lines$y0<lines$y1))
+  targets <- expected[[name]]
+  ok <- vapply(targets,function(s) any(grepl(s,lines$text,fixed=TRUE)),logical(1))
+  cat(name,sum(ok),"/",length(ok),"misses",targets[!ok],"\n")
+  stopifnot(all(ok))
+}
+for (name in names(expected)) {
+  doc <- ocr_read(file.path(root,name),id,offline=TRUE)
+  check_page(doc$pages[[1]],name)
+}
+scan <- tempfile(fileext=".pdf")
+first <- png::readPNG(file.path(root,names(expected)[1]))
+grDevices::pdf(scan,width=ncol(first)/150,height=nrow(first)/150)
+for (name in names(expected)) {
+  grid::grid.newpage()
+  grid::grid.raster(png::readPNG(file.path(root,name)),width=1,height=1,interpolate=FALSE)
+}
+grDevices::dev.off()
+stopifnot(all(!nzchar(trimws(pdftools::pdf_text(scan)))))
+doc <- ocr_read(scan,id,pages=2:1,offline=TRUE)
+for (j in 1:2) {
+  stopifnot(doc$pages[[j]]$page==3-j)
+  check_page(doc$pages[[j]],names(expected)[3-j])
+}
+unlink(scan)

@@ -19,10 +19,13 @@ ocr_validate <- function(path) {
             matches(f$license, "^[A-Za-z0-9.+-]+\\z"),
             matches(f$repository, "^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+\\z"),
             matches(f$revision, "^[a-f0-9]{40}\\z"),
-            matches(f$pipeline,"^(rel2-lines-v1|paddle-ctc-v1)\\z"))
-  fields(f$artifacts, c("network",if (f$pipeline=="rel2-lines-v1") "glyphs" else "config"))
-  for (a in f$artifacts) {
-    fields(a, c("path","sha256"))
+            matches(f$pipeline,"^(rel2-lines-v1|paddle-ctc-v1|paddle-page-v1)\\z"))
+  fields(f$artifacts, c("network",if (f$pipeline=="rel2-lines-v1") "glyphs" else "config",if (f$pipeline=="paddle-page-v1") "detector"))
+  for (role in names(f$artifacts)) {
+    a <- f$artifacts[[role]]
+    fields(a, c("path","sha256",if(role=="detector") c("repository","revision")))
+    if (role=="detector") stopifnot(matches(a$repository,"^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+\\z"),
+                                   matches(a$revision,"^[a-f0-9]{40}\\z"))
     stopifnot(matches(a$path, "^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+[.](onnx|npy|yml)\\z"),
               matches(a$sha256, "^[a-f0-9]{64}\\z"))
   }
@@ -67,8 +70,8 @@ fetch <- function(f, offline) {
       if (offline) stop("Missing or corrupt cached file: ", a$path)
       tmp <- tempfile(tmpdir=root)
       on.exit(unlink(tmp))
-      url <- paste("https://huggingface.co", f$repository, "resolve",
-                   f$revision, a$path, sep="/")
+      url <- paste("https://huggingface.co", if(is.null(a$repository)) f$repository else a$repository, "resolve",
+                   if(is.null(a$revision)) f$revision else a$revision, a$path, sep="/")
       utils::download.file(url, tmp, mode="wb")
       if (!valid(tmp)) stop("Checksum mismatch: ", a$path)
       if (!file.rename(tmp, dest) && !valid(dest)) stop("Cannot cache ", a$path)

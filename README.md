@@ -1,6 +1,6 @@
-# ocrformulas 0.1.1
+# ocrformulas 0.1.2
 
-Run document model components locally from R. Both profiles are experimental.
+Run document model components locally from R. All profiles are experimental.
 The bundled registry is a snapshot of the sibling ocr-formulas repository.
 No Python, Go or external model server is required.
 
@@ -16,6 +16,7 @@ library(ocrformulas)
 ocr_models()
 ocr_install("pleias-tables")
 ocr_install("ppocr-v5-english-line")
+ocr_install("ppocr-v5-english")
 ```
 
 With a compatible ONNX Runtime installed and models cached, stay offline:
@@ -41,9 +42,9 @@ Multiple lines may occupy a cell. Check spans before flattening. Blank or
 image-only PDF pages warn and return no tables. Limit 2048 lines per page.
 PDF word clustering is heuristic. The 16 image features are zero-filled.
 
-Paddle accepts a single horizontal line crop as PNG or numeric pixels in
+The Paddle line model accepts a single horizontal line crop as PNG or numeric pixels in
 [0,1]. It returns text, mean selected CTC probability and a review flag.
-The probability is uncalibrated. Detection and page segmentation are separate.
+The probability is uncalibrated. Use the page model below for detection.
 The strict preset raises the review threshold. For Pleias it raises the
 grouping threshold. See ocr_info() for the actual settings.
 
@@ -54,7 +55,7 @@ both the model and hash. Model sessions stay in memory until R exits.
 
 ## Development
 
-From this repository root, install the package, prefetch both models, then
+From this repository root, install the package, prefetch all three models, then
 run source("tools/verify.R") with ocr-formulas checked out alongside it.
 Run R CMD build and R CMD check --no-manual on the source archive.
 Tested on Linux x86-64, R 4.5.0, onnxr 0.1.2 (fcbcac0), ORT 1.25.1.
@@ -68,3 +69,26 @@ of two adjacent child labels. It reports row_span and column_span in grid
 units, including standalone labels spanning both tiers. A value of one is
 the default when no such pattern is resolved. These fields do not cover
 arbitrary merged cells. Raw model span classes remain unchanged.
+
+## Full-page English OCR in 0.1.2
+
+```r
+doc <- ocr_read("scanned.pdf", "ppocr-v5-english", pages=1:2, offline=TRUE)
+p <- doc$pages[[1]]
+p$lines
+subset(p$lines, review)
+
+# Optional table grouping with the separately installed Pleias model
+if (nrow(p$lines)) {
+  layout <- ocr_read(p$lines, width=p$width, height=p$height, offline=TRUE)
+  print(ocr_tables(layout))
+}
+```
+
+The page model also accepts a PNG or numeric image without pages. PDFs
+render at 150 DPI. Boxes use zero-based pixel edges from the top left,
+with exclusive right and bottom edges. Each page contains its pixel width,
+height, page number and recognised lines. The review flag uses the recognition
+threshold. Strict increases it to 0.9. Empty pages yield zero lines.
+The detector uses axis-aligned crops and approximate row ordering. Use
+upright scans. Dense pages, rotation and complex columns can reduce accuracy.

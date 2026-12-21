@@ -1,5 +1,5 @@
 # One horizontal line, RGB in [0,1] -> BGR NCHW, blank-first CTC.
-read_line <- function(input,f,preset,offline) {
+rgb_input <- function(input) {
   if (is.character(input)) {
     if (!requireNamespace("png",quietly=TRUE)) stop("Install png for PNG files")
     input <- png::readPNG(input)
@@ -12,13 +12,17 @@ read_line <- function(input,f,preset,offline) {
     rgb <- if (dim(input)[3]==2) array(input[,,1],c(dim(input)[1:2],3)) else input[,,1:3]
     input <- 1-(1-rgb)*as.numeric(alpha)
   }
+  input
+}
+
+read_line <- function(input,f,preset,offline,paths=fetch(f,offline)) {
+  input <- rgb_input(input)
   w <- ceiling(ncol(input)*48/nrow(input))
   if (w>3200) stop("Split long lines into shorter crops")
   sample_at <- function(n,k) floor((seq_len(k)-0.5)*n/k)+1
   resized <- input[sample_at(nrow(input),48),sample_at(ncol(input),w),3:1,drop=FALSE]
   x <- array(0,c(1,3,48,max(320,w)))
   x[1,,,seq_len(w)] <- aperm(resized*2-1,c(3,1,2))
-  paths <- fetch(f,offline)
   key <- paths[["network"]]
   if (is.null(sessions[[key]])) sessions[[key]] <- onnxr::onnx_model(key)
   alphabet <- c("",paddle_chars(paths[["config"]])," ")
