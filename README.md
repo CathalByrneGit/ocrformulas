@@ -65,7 +65,7 @@ Replace the placeholder maintainer address before publication.
 
 ## Native bridge update in 0.1.4
 
-The Pleias bridge now pins OCRKit a3d5d21 (v0.1.0) and goonnx b854f15,
+The Pleias bridge now pins OCRKit a3d5d21 (main, the commit for its v0.1.0 tag) and goonnx b854f15,
 which reuse tensor buffers. Results are byte-identical to 0.1.3 on the
 catalogue fixtures. The pleias-tables formula now pins the same upstream
 revision as the other Pleias formulas (0.1.1, same file hashes).
