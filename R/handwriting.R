@@ -3,11 +3,12 @@ hw_line <- function(input,f,preset,offline,paths=fetch(f,offline)) {
   if (nrow(img)!=64 || ncol(img)>4096 || ncol(img)<8)
     stop("Supply a prepared 64-pixel high handwriting crop, width 8 to 4096")
   key <- paths[["rec_hw_latin"]]
-  if (is.null(sessions[[key]])) {
+  session_key <- paste(paths, collapse = "|")
+  if (is.null(sessions[[session_key]])) {
     v <- jsonlite::read_json(paths[["vocabs"]],simplifyVector=TRUE)
-    sessions[[key]] <- list(net=onnxr::onnx_model(key),chars=v$hw_latin)
+    sessions[[session_key]] <- list(net=onnxr::onnx_model(key),chars=v$hw_latin)
   }
-  m <- sessions[[key]]
+  m <- sessions[[session_key]]
   w <- ncol(img)
   x <- array(0,c(1,1,64,4*ceiling(w/4)))
   x[1,1,,seq_len(w)] <- 1-round(255*(.299*img[,,1]+.587*img[,,2]+.114*img[,,3]))/255

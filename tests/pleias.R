@@ -12,9 +12,13 @@ for (m in c("pleias-printed","pleias-auto")) {
             inherits(try(ocr_info(m),silent=TRUE),"try-error"))
 }
 stopifnot(!exists("ocr_build_pleias", asNamespace("ocrformulas")))
-# A formula may not repin a Pleias reader's upstream files.
+# An external formula can select compatible weights and configuration.
 f <- ocr_info("pleias-math-line")
-tmp <- tempfile()
-f$artifacts[[1]]$sha256 <- strrep("a",64)
-jsonlite::write_json(f,tmp,auto_unbox=TRUE)
-stopifnot(inherits(try(ocr_validate(tmp),silent=TRUE),"try-error"))
+tmp <- tempfile(fileext = ".json")
+f$id <- "custom-equations"
+f$artifacts[[1]]$sha256 <- strrep("a", 64)
+jsonlite::write_json(f, tmp, auto_unbox = TRUE)
+stopifnot(identical(ocr_info(tmp), f))
+f$artifacts[[1]] <- NULL
+jsonlite::write_json(f, tmp, auto_unbox = TRUE)
+stopifnot(inherits(try(ocr_info(tmp), silent = TRUE), "try-error"))
