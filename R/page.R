@@ -85,21 +85,11 @@ read_pages <- function(input,f,preset,pages,offline) {
     pages <- 1L
   }
   paths <- fetch(f,offline)
-  printed <- f$pipeline %in% c("pleias-printed-v1","pleias-auto-v1")
-  if (printed) {
-    bundle <- stage_bundle(f,paths)
-    symbol <- pleias_symbol()
-  }
   result <- lapply(pages,function(i) {
     if (pdf) {
       rgba <- pdftools::pdf_render_page(input,page=i,dpi=150)
       img <- rgb_input(aperm(array(as.numeric(rgba)/255,dim(rgba)),c(3,2,1)))
     } else img <- rgb_input(input)
-    if (printed) {
-      page <- printed_page(img,i,bundle,symbol,f$presets[[preset]]$threshold)
-      if (f$pipeline=="pleias-auto-v1") page <- specialists(page,img,paths,f,preset)
-      return(page)
-    }
     lines <- if (f$pipeline=="pleias-linenet-v1") hw_page(img,paths,f,preset) else
       detect_lines(img,paths,f,preset)
     list(page=i,width=ncol(img),height=nrow(img),lines=lines,

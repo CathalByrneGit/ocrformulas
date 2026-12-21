@@ -14,10 +14,11 @@ bad$command <- "unsupported"
 jsonlite::write_json(bad,tmp,auto_unbox=TRUE)
 stopifnot(fails(ocr_validate(tmp)))
 
-# Every bundled formula validates and is listed, with its display name.
+# Every bundled formula R can run validates and is listed, with its display
+# name; only the two that need OCRKit's Go engine are left out.
 ids <- sub("[.]json$","",list.files(system.file("formulas",package="ocrformulas"),"[.]json$"))
 listed <- ocr_models()
-stopifnot(setequal(listed$model, ids))
+stopifnot(setequal(listed$model, setdiff(ids, c("pleias-printed","pleias-auto"))))
 stopifnot(listed$name[listed$model=="ppocr-v3-english"]=="PaddleOCR v3 \u00b7 English")
 
 # Schema 2: display and size are allowed only in their places.

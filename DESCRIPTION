@@ -4,8 +4,7 @@ Version: 0.1.5
 Author: OCR Formulas contributors
 Maintainer: OCR Formulas contributors <ocrformulas@example.org>
 Description: Validate and cache model artifacts for local document recognition.
-    Read printed pages, line crops and table structure through native bindings.
-SystemRequirements: Optional Go (>= 1.27.5) and C compiler for pleias-printed and pleias-auto
+    Read pages, line crops and table structure in R through ONNX models.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Imports: digest, jsonlite, onnxr

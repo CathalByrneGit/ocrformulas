@@ -10,8 +10,10 @@ fields <- function(x, keys, optional=character()) {
             all(names(x) %in% c(keys, optional)))
 }
 
-pipelines <- c("rel2-lines-v1","paddle-ctc-v1","paddle-page-v1","pleias-printed-v1",
-               "pleias-math-v1","pleias-hw-v1","pleias-linenet-v1","pleias-auto-v1")
+# The pipelines this package runs, in R on onnxr. Others in the catalogue,
+# such as pleias-printed-v1, are left out.
+pipelines <- c("rel2-lines-v1","paddle-ctc-v1","paddle-page-v1",
+               "pleias-math-v1","pleias-hw-v1","pleias-linenet-v1")
 
 text1 <- function(x) is.character(x) && length(x)==1 && !is.na(x) && nzchar(x)
 
@@ -31,15 +33,13 @@ ocr_validate <- function(path) {
     fields(f$display, "family", c("variant","languages","note"))
     stopifnot(all(vapply(f$display, text1, logical(1))))
   }
-  if (f$pipeline %in% c("pleias-printed-v1","pleias-math-v1","pleias-hw-v1","pleias-linenet-v1","pleias-auto-v1")) {
-    filename <- switch(f$pipeline, "pleias-printed-v1"="pleias-printed.json",
-                       "pleias-math-v1"="pleias-math-line.json",
+  if (f$pipeline %in% c("pleias-math-v1","pleias-hw-v1","pleias-linenet-v1")) {
+    filename <- switch(f$pipeline, "pleias-math-v1"="pleias-math-line.json",
                        "pleias-hw-v1"="pleias-handwriting-line.json",
-                       "pleias-linenet-v1"="pleias-handwriting.json",
-                       "pleias-auto-v1"="pleias-auto.json")
+                       "pleias-linenet-v1"="pleias-handwriting.json")
     pinned <- jsonlite::read_json(system.file("formulas",filename,
                                              package="ocrformulas",mustWork=TRUE))
-    # The native loader follows filenames from the upstream manifest.
+    # These readers follow the upstream file names, so a formula may not repin them.
     stopifnot(identical(f$revision,pinned$revision),identical(f$repository,pinned$repository))
     fields(f$artifacts,names(pinned$artifacts))
     for (key in names(pinned$artifacts)) {
