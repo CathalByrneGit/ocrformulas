@@ -90,6 +90,7 @@ read_pages <- function(input,f,preset,pages,offline) {
       rgba <- pdftools::pdf_render_page(input,page=i,dpi=150)
       img <- rgb_input(aperm(array(as.numeric(rgba)/255,dim(rgba)),c(3,2,1)))
     } else img <- rgb_input(input)
+    if (f$pipeline=="pleias-upright-page-v1") return(pleias_upright_page(img,i,f,preset,paths))
     lines <- if (f$pipeline=="pleias-linenet-v1") hw_page(img,paths,f,preset) else
       detect_lines(img,paths,f,preset)
     list(page=i,width=ncol(img),height=nrow(img),lines=lines,
