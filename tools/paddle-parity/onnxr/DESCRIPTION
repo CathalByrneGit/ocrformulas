@@ -1,0 +1,7 @@
+Package: onnxr
+Version: 0.0.0.9000
+Title: Test-Only Stand-In for onnxr Backed by goonnx
+Description: Runs one-input float ONNX models through goonnx for tests.
+License: MIT
+Author: test
+Maintainer: test <test@invalid>

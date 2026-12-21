@@ -1,16 +1,20 @@
 library(ocrformulas)
-f <- ocr_info("pleias-printed")
-stopifnot(length(f$artifacts)==13L)
-tmp <- tempfile()
-f$artifacts$manifest$sha256 <- strrep("a",64)
-jsonlite::write_json(f,tmp,auto_unbox=TRUE)
-stopifnot(inherits(try(ocr_validate(tmp),silent=TRUE),"try-error"))
 parts <- list("<pad>","<bos>","<eos>","<unk>","$","\\alpha","x","\\cont")
 stopifnot(ocrformulas:::math_text(c(7,4,5,6,4),parts)=="$\\alpha x$")
 for (m in c("pleias-math-line","pleias-handwriting-line")) {
   stopifnot(inherits(try(ocr_read(matrix(1,12,30),m,offline=TRUE),silent=TRUE),"try-error"))
 }
-auto <- ocr_info("pleias-auto")
-stopifnot(sum(endsWith(vapply(auto$artifacts,function(a)a$path,""),".onnx"))==14)
-features <- ocrformulas:::math_features("x + 2","",0,.9,.7, c(log(2),.7,1),1)
-stopifnot(length(features)==21,features[12]==.2,all(is.finite(features)))
+# The printed and automatic Pleias profiles need OCRKit's Go engine, which
+# this package does not use: they stay in the catalogue but are not offered.
+for (m in c("pleias-printed","pleias-auto")) {
+  stopifnot(file.exists(system.file("formulas",paste0(m,".json"),package="ocrformulas")),
+            !m %in% ocr_models()$model,
+            inherits(try(ocr_info(m),silent=TRUE),"try-error"))
+}
+stopifnot(!exists("ocr_build_pleias", asNamespace("ocrformulas")))
+# A formula may not repin a Pleias reader's upstream files.
+f <- ocr_info("pleias-math-line")
+tmp <- tempfile()
+f$artifacts[[1]]$sha256 <- strrep("a",64)
+jsonlite::write_json(f,tmp,auto_unbox=TRUE)
+stopifnot(inherits(try(ocr_validate(tmp),silent=TRUE),"try-error"))

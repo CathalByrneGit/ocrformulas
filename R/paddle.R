@@ -35,8 +35,18 @@ read_line <- function(input,f,preset,offline,paths=fetch(f,offline)) {
        review=score<f$presets[[preset]]$threshold,formula=f,preset=preset)
 }
 
-# Read only the final single-character list. YAML 1.1 converts n/y to booleans.
+# The classes of a PaddleOCR character list: a dictionary .txt (one class
+# per line, kept as written) or the character_dict of an inference.yml.
+# A class may be several code points, such as a flag emoji.
 paddle_chars <- function(path) {
+  if (grepl("[.]txt$",path)) {
+    text <- rawToChar(readBin(path,"raw",file.size(path)))
+    Encoding(text) <- "UTF-8"
+    chars <- gsub("\r","",strsplit(sub("\n$","",text),"\n",fixed=FALSE)[[1]])
+    stopifnot(length(chars)>0,all(nchar(chars)>=1))
+    return(chars)
+  }
+  # Read only the final single-character list. YAML 1.1 converts n/y to booleans.
   lines <- readLines(path, encoding="UTF-8",warn=FALSE)
   start <- which(trimws(lines)=="character_dict:")
   stopifnot(length(start)==1,start<length(lines))
@@ -45,6 +55,6 @@ paddle_chars <- function(path) {
   chars <- substring(values,5)
   chars <- sub("^'(.*)'$","\\1",chars)
   chars[chars=="''"] <- "'"
-  stopifnot(all(nchar(chars)==1))
+  stopifnot(all(nchar(chars)>=1))
   chars
 }
