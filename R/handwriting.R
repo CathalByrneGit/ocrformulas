@@ -2,11 +2,12 @@ hw_line <- function(input,f,preset,offline,paths=fetch(f,offline)) {
   img <- rgb_input(input)
   if (nrow(img)!=64 || ncol(img)>4096 || ncol(img)<8)
     stop("Supply a prepared 64-pixel high handwriting crop, width 8 to 4096")
-  key <- paths[["rec_hw_latin"]]
-  session_key <- paste(paths, collapse = "|")
+  printed <- f$pipeline=="pleias-ctc-line-v1"
+  key <- paths[[if (printed) "network" else "rec_hw_latin"]]
+  session_key <- paste(c(f$pipeline,paths), collapse = "|")
   if (is.null(sessions[[session_key]])) {
     v <- jsonlite::read_json(paths[["vocabs"]],simplifyVector=TRUE)
-    sessions[[session_key]] <- list(net=onnxr::onnx_model(key),chars=v$hw_latin)
+    sessions[[session_key]] <- list(net=onnxr::onnx_model(key),chars=if (printed) v$base else v$hw_latin)
   }
   m <- sessions[[session_key]]
   w <- ncol(img)
