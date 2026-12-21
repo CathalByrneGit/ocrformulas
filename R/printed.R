@@ -1,6 +1,12 @@
+# The library name includes a digest of the Go sources, so changing go.mod,
+# go.sum or main.go rebuilds it even when the package version stays the same.
 bridge_path <- function() {
+  src <- system.file("pleias",package="ocrformulas",mustWork=TRUE)
+  sums <- vapply(c("go.mod","go.sum","main.go"),function(f)
+    digest::digest(file=file.path(src,f),algo="sha256"),character(1))
+  key <- substr(digest::digest(paste(sums,collapse=""),algo="sha256",serialize=FALSE),1,12)
   file.path(getOption("ocrformulas.runtime",tools::R_user_dir("ocrformulas","data")),
-            paste0("pleias-",utils::packageVersion("ocrformulas"),"-",
+            paste0("pleias-",utils::packageVersion("ocrformulas"),"-",key,"-",
                    R.version$platform,.Platform$dynlib.ext))
 }
 
@@ -15,7 +21,7 @@ ocr_build_pleias <- function(go=Sys.which("go")) {
   on.exit(unlink(build,recursive=TRUE))
   target <- file.path(build,basename(dest))
   status <- system2(go,c("build","-C",shQuote(src),"-buildvcs=false","-mod=readonly","-buildmode=c-shared",
-                         "-o",shQuote(target),"."),env="CGO_ENABLED=1")
+                         "-o",shQuote(target),"."),env=c("CGO_ENABLED=1","GOWORK=off"))
   if (status!=0 || !file.rename(target,dest)) stop("Pleias native build failed")
   invisible(dest)
 }

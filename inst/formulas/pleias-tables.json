@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "id": "pleias-tables",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "repository": "PleIAs/Pleias-OCR",
-  "revision": "62cdc1b3e666d80e03c27183315808670ab22a9c",
+  "revision": "c156e83be3c54dd39a61e2645a4c7bdc9a6da2c3",
   "pipeline": "rel2-lines-v1",
   "artifacts": {
     "network": {"path":"onnx/rel2.onnx","sha256":"3a0e69631c3fb44501184973d342f6763ed8fdc559086bddb066831cdc0ae3e6"},
