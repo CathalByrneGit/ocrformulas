@@ -1,6 +1,5 @@
 # Merge touching horizontal runs on consecutive rows of the DB probability map.
-db_boxes <- function(prob) {
-  mask <- prob > 0.3
+connected_runs <- function(mask,decode) {
   starts <- which(mask & !cbind(FALSE,mask[,-ncol(mask),drop=FALSE]),arr.ind=TRUE)
   ends <- which(mask & !cbind(mask[,-1,drop=FALSE],FALSE),arr.ind=TRUE)
   if (!nrow(starts)) return(list())
@@ -22,9 +21,13 @@ db_boxes <- function(prob) {
     }
     prev <- row
   }
-  boxes <- lapply(split(seq_along(y),ids),function(g) {
-    x0 <- min(left[g]); x1 <- max(right[g])
-    y0 <- min(y[g]); y1 <- max(y[g])
+  lapply(split(seq_along(y),ids),function(i) decode(left[i],right[i],y[i]))
+}
+
+db_boxes <- function(prob) {
+  boxes <- connected_runs(prob>0.3,function(left,right,y) {
+    x0 <- min(left); x1 <- max(right)
+    y0 <- min(y); y1 <- max(y)
     w <- x1-x0+1; h <- y1-y0+1
     if (min(w,h)<3 || mean(prob[y0:y1,x0:x1])<0.5) return(NULL)
     pad <- 1.5*w*h/(2*(w+h))
@@ -82,12 +85,24 @@ read_pages <- function(input,f,preset,pages,offline) {
     pages <- 1L
   }
   paths <- fetch(f,offline)
+  printed <- f$pipeline %in% c("pleias-printed-v1","pleias-auto-v1")
+  if (printed) {
+    bundle <- stage_bundle(f,paths)
+    symbol <- pleias_symbol()
+  }
   result <- lapply(pages,function(i) {
     if (pdf) {
       rgba <- pdftools::pdf_render_page(input,page=i,dpi=150)
       img <- rgb_input(aperm(array(as.numeric(rgba)/255,dim(rgba)),c(3,2,1)))
     } else img <- rgb_input(input)
-    list(page=i,width=ncol(img),height=nrow(img),lines=detect_lines(img,paths,f,preset),
+    if (printed) {
+      page <- printed_page(img,i,bundle,symbol,f$presets[[preset]]$threshold)
+      if (f$pipeline=="pleias-auto-v1") page <- specialists(page,img,paths,f,preset)
+      return(page)
+    }
+    lines <- if (f$pipeline=="pleias-linenet-v1") hw_page(img,paths,f,preset) else
+      detect_lines(img,paths,f,preset)
+    list(page=i,width=ncol(img),height=nrow(img),lines=lines,
          tables=list())
   })
   structure(list(formula=f,preset=preset,pages=result),class="ocr_document")

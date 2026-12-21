@@ -1,8 +1,8 @@
-# ocrformulas 0.1.2
+# ocrformulas 0.1.3
 
 Run document model components locally from R. All profiles are experimental.
 The bundled registry is a snapshot of the sibling ocr-formulas repository.
-No Python, Go or external model server is required.
+The optional printed and automatic Pleias readers need Go at build time. No Python or model server is required for inference.
 
 ## Quick start
 
@@ -55,7 +55,7 @@ both the model and hash. Model sessions stay in memory until R exits.
 
 ## Development
 
-From this repository root, install the package, prefetch all three models, then
+From this repository root, install the package, prefetch the original three models, then
 run source("tools/verify.R") with ocr-formulas checked out alongside it.
 Run R CMD build and R CMD check --no-manual on the source archive.
 Tested on Linux x86-64, R 4.5.0, onnxr 0.1.2 (fcbcac0), ORT 1.25.1.
@@ -92,3 +92,78 @@ height, page number and recognised lines. The review flag uses the recognition
 threshold. Strict increases it to 0.9. Empty pages yield zero lines.
 The detector uses axis-aligned crops and approximate row ordering. Use
 upright scans. Dense pages, rotation and complex columns can reduce accuracy.
+
+## Pleias printed documents (0.1.3, experimental)
+
+This reader uses the native OCRKit engine in process via a Go shared library.
+For the one-time build, install Go 1.27.5 or newer and a C compiler with
+cgo support. The build downloads pinned Go modules. Tested on Linux x86-64.
+The other models require no Go toolchain. Python is only for regenerating
+developer reference outputs.
+
+```r
+library(ocrformulas)
+ocr_build_pleias()
+ocr_install("pleias-printed")
+doc <- ocr_read("report.pdf", "pleias-printed", pages=8, offline=TRUE)
+cat(doc$pages[[1]]$markdown)
+ocr_tables(doc)
+```
+
+Input formats match the Paddle page reader. Output includes pixel line boxes,
+rotation, Markdown, upstream-style elements (0–1000 coordinates) and cells
+with one-based row and column indices. The preset threshold flags lines for
+review. It does not modify the upstream recognition settings. Each page is
+temporarily encoded as PNG and the native result as JSON. The engine is
+reused in the same R process. Set options(ocrformulas.runtime=...) before
+building to choose a writable library directory.
+
+The printed profile handles orientation, detection, script routing, print
+recognition and layout. It does not automatically invoke specialist readers.
+In particular, full upstream Pleias can interpret currency as mathematical
+notation and reorder blocks differently. The name pleias remains reserved.
+
+Two independent line readers use onnxr directly. Prepare grayscale crops
+before calling ocr_read. The maths reader expects a 96-pixel high line
+(width 16–2048), the Latin handwriting reader a padded 64-pixel high line
+(width 8–4096). Neither performs page segmentation or formula selection.
+
+```r
+ocr_install("pleias-math-line")
+ocr_read("equation.png", "pleias-math-line", offline=TRUE)$text
+ocr_install("pleias-handwriting-line")
+ocr_read("handwriting.png", "pleias-handwriting-line", offline=TRUE)$text
+```
+
+Run source("tools/compare-pleias.R") from the package root after installation
+and caching. The sibling catalogue contains comparison fixtures. Regenerate
+them for review with python tools/pleias_reference.py SNAPSHOT OUTPUT using
+the trusted upstream Python checkout, NumPy, OpenCV, Pillow and ONNX Runtime.
+The script checks snapshot files against the catalogue's reference lock.
+
+## Automatic specialist review
+
+```r
+ocr_build_pleias()
+ocr_install("pleias-auto")
+result <- ocr_read("report.pdf", "pleias-auto", pages=8, offline=TRUE)
+page <- result$pages[[1]]
+if (is.list(page$routing)) subset(page$lines, review)
+```
+
+This experimental profile pins all 14 models and 7 supporting files at
+the macrox revision. It uses the printed layout first. A second R pass
+routes the resulting upright lines, runs the Latin handwriting reader
+or Math1D with learned preselection and acceptance gates, and flags
+disagreements in lines$review. See alternative, specialist and
+alternative_confidence. A handwritten page vote also returns LineNet results
+in page$handwriting. Rotated or empty pages skip this second pass.
+To explicitly run LineNet and Latin recognition alone use
+ocr_read(input, "pleias-handwriting"). That profile needs no Go.
+
+This differs from upstream default Pleias. Specialist output is advisory
+and does not rewrite printed lines, tables, reading order or Markdown.
+The router sees recognised lines instead of all initial detections. Crops
+are rectangular, and the reader does not splice LaTeX into prose. Test
+real manuscripts before relying on handwriting results. See the catalogue
+verification report for exact comparison scope.

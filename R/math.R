@@ -1,0 +1,73 @@
+# Greedy Math1D v2 inference for a single prepared line.
+math_vocab <- function(v) {
+  parts <- as.list(v$base_itos)
+  for (i in seq_len(nrow(v$merges))) {
+    m <- v$merges[i,]+1L
+    stopifnot(m[3]==length(parts)+1L)
+    parts[[m[3]]] <- c(parts[[m[1]]],parts[[m[2]]])
+  }
+  parts
+}
+
+math_text <- function(ids,parts) {
+  toks <- unlist(parts[ids[ids>3L]+1L],use.names=FALSE)
+  close <- c("}1",")1","]1","\\right)1","\\right]1","\\right}1","\\right|1")
+  out <- seg <- character()
+  math <- intext <- FALSE
+  for (t in toks) {
+    if (t=="\\cont") next
+    if (t %in% close) t <- sub("1$","",t)
+    if (t %in% c("$","$$")) {
+      out <- c(out,seg,t)
+      seg <- character()
+      math <- !math
+      intext <- FALSE
+      next
+    }
+    prior <- if (math) seg else out
+    if (!intext && length(prior) && grepl("^\\\\[a-zA-Z]+$",prior[length(prior)]) &&
+        grepl("^[a-zA-Z]",t)) prior <- c(prior," ")
+    if (math && t=="\\text{") intext <- TRUE
+    if (t=="}") intext <- FALSE
+    prior <- c(prior,if (t=="\u2423") " " else t)
+    if (math) seg <- prior else out <- prior
+  }
+  paste(out,collapse="")
+}
+
+math_line <- function(input,f,preset,offline,paths=fetch(f,offline)) {
+  img <- rgb_input(input)
+  if (nrow(img)!=96 || ncol(img)>2048 || ncol(img)<16)
+    stop("Supply a 96-pixel high Math1D crop, width 16 to 2048 pixels")
+  key <- paths[["math1d_v2_enc"]]
+  if (is.null(sessions[[key]])) {
+    v <- jsonlite::read_json(paths[["math1d_v2_vocab"]],simplifyVector=TRUE)
+    sessions[[key]] <- list(enc=onnxr::onnx_model(key),
+      dec=onnxr::onnx_model(paths[["math1d_v2_dec_step_kv"]]),
+      cfg=jsonlite::read_json(paths[["math1d_v2_config"]]),
+      parts=math_vocab(v),cont=which(v$itos=="\\cont"))
+  }
+  m <- sessions[[key]]
+  w <- ncol(img)
+  x <- array(0,c(1,1,96,8*ceiling(w/8)))
+  x[1,1,,seq_len(w)] <- 1-round(255*(.299*img[,,1]+.587*img[,,2]+.114*img[,,3]))/255
+  mem <- onnxr::onnx_run(m$enc,x,array(w,1))
+  cfg <- m$cfg
+  sk <- sv <- array(0,c(cfg$dec_layers,1,cfg$heads,0,cfg$d/cfg$heads))
+  token <- 1L
+  ids <- scores <- numeric()
+  for (step in seq_len(cfg$max_len)-1L) {
+    z <- onnxr::onnx_run(m$dec,array(token,1),array(step,1),sk,sv,mem$ck,mem$cv,mem$cmask)
+    sk <- z$nsk
+    sv <- z$nsv
+    logits <- z$logits
+    if (step==0L) logits[m$cont] <- -Inf
+    token <- which.max(logits)-1L
+    if (token==2L) break
+    ids <- c(ids,token)
+    scores <- c(scores,1/sum(exp(logits-max(logits))))
+  }
+  score <- if (length(ids)) mean(scores) else 0
+  list(text=math_text(ids,m$parts),confidence=score,tokens=ids,
+       review=score<f$presets[[preset]]$threshold || token!=2L,formula=f,preset=preset)
+}

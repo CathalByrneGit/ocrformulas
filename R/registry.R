@@ -19,14 +19,29 @@ ocr_validate <- function(path) {
             matches(f$license, "^[A-Za-z0-9.+-]+\\z"),
             matches(f$repository, "^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+\\z"),
             matches(f$revision, "^[a-f0-9]{40}\\z"),
-            matches(f$pipeline,"^(rel2-lines-v1|paddle-ctc-v1|paddle-page-v1)\\z"))
-  fields(f$artifacts, c("network",if (f$pipeline=="rel2-lines-v1") "glyphs" else "config",if (f$pipeline=="paddle-page-v1") "detector"))
+            matches(f$pipeline,"^(rel2-lines-v1|paddle-ctc-v1|paddle-page-v1|pleias-printed-v1|pleias-math-v1|pleias-hw-v1|pleias-linenet-v1|pleias-auto-v1)\\z"))
+  if (f$pipeline %in% c("pleias-printed-v1","pleias-math-v1","pleias-hw-v1","pleias-linenet-v1","pleias-auto-v1")) {
+    filename <- switch(f$pipeline, "pleias-printed-v1"="pleias-printed.json",
+                       "pleias-math-v1"="pleias-math-line.json",
+                       "pleias-hw-v1"="pleias-handwriting-line.json",
+                       "pleias-linenet-v1"="pleias-handwriting.json",
+                       "pleias-auto-v1"="pleias-auto.json")
+    pinned <- jsonlite::read_json(system.file("formulas",filename,
+                                             package="ocrformulas",mustWork=TRUE))
+    # The native loader follows filenames from the upstream manifest.
+    stopifnot(identical(f$revision,pinned$revision),identical(f$repository,pinned$repository))
+    fields(f$artifacts,names(pinned$artifacts))
+    for (key in names(pinned$artifacts)) {
+      stopifnot(identical(f$artifacts[[key]]$path,pinned$artifacts[[key]]$path),
+                identical(f$artifacts[[key]]$sha256,pinned$artifacts[[key]]$sha256))
+    }
+  } else fields(f$artifacts, c("network",if (f$pipeline=="rel2-lines-v1") "glyphs" else "config",if (f$pipeline=="paddle-page-v1") "detector"))
   for (role in names(f$artifacts)) {
     a <- f$artifacts[[role]]
     fields(a, c("path","sha256",if(role=="detector") c("repository","revision")))
     if (role=="detector") stopifnot(matches(a$repository,"^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+\\z"),
                                    matches(a$revision,"^[a-f0-9]{40}\\z"))
-    stopifnot(matches(a$path, "^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+[.](onnx|npy|yml)\\z"),
+    stopifnot(matches(a$path, "^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+[.](onnx|npy|yml|json)\\z"),
               matches(a$sha256, "^[a-f0-9]{64}\\z"))
   }
   stopifnot("default" %in% names(f$presets), !anyDuplicated(names(f$presets)))

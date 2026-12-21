@@ -12,9 +12,17 @@ ocr_read <- function(input, model="pleias-tables", preset="default",
                      pages=NULL, width=NULL, height=NULL, offline=FALSE) {
   f <- ocr_info(model)
   stopifnot(matches(preset,"^[a-z][a-z0-9-]*\\z"), preset %in% names(f$presets))
-  if (f$pipeline=="paddle-page-v1") {
+  if (f$pipeline %in% c("paddle-page-v1","pleias-printed-v1","pleias-linenet-v1","pleias-auto-v1")) {
     stopifnot(is.null(width),is.null(height))
     return(read_pages(input,f,preset,pages,offline))
+  }
+  if (f$pipeline=="pleias-hw-v1") {
+    stopifnot(is.null(pages),is.null(width),is.null(height))
+    return(hw_line(input,f,preset,offline))
+  }
+  if (f$pipeline=="pleias-math-v1") {
+    stopifnot(is.null(pages),is.null(width),is.null(height))
+    return(math_line(input,f,preset,offline))
   }
   if (f$pipeline=="paddle-ctc-v1") {
     stopifnot(is.null(pages),is.null(width),is.null(height))
