@@ -1,4 +1,6 @@
-# ocrformulas 0.1.5
+# ocrformulas
+
+See [NEWS.md](NEWS.md) for release history.
 
 Run document models locally from R. [ocr-formulas](https://github.com/CathalByrneGit/ocr-formulas) owns the model catalogue, artifact pins, presets and verification records. This package implements the supported pipelines through onnxr. Its bundled snapshot supports existing callers and offline discovery.
 
@@ -14,12 +16,12 @@ Set `options(ocrformulas.catalogue = "ocr-formulas/formulas")` to resolve IDs ag
 
 ## Quick start
 
-From the directory containing the package archive, in R:
+Install the package and ONNX Runtime.
 
 ```r
-install.packages(c("digest", "jsonlite", "onnxr", "pdftools", "png"))
+install.packages(c("digest", "jsonlite", "onnxr", "pdftools", "png", "remotes"))
 onnxr::onnx_install()
-install.packages("ocrformulas_0.1.5.tar.gz", repos=NULL, type="source")
+remotes::install_github("CathalByrneGit/ocrformulas")
 library(ocrformulas)
 ocr_models()
 ocr_install("pleias-tables")
@@ -69,37 +71,7 @@ Run R CMD build and R CMD check --no-manual on the source archive.
 Tested on Linux x86-64, R 4.5.0, onnxr 0.1.2 (fcbcac0), ORT 1.25.1.
 Replace the placeholder maintainer address before publication.
 
-## PaddleOCR models in 0.1.5
-
-The catalogue now holds the 18 PaddleOCR page models that OCRKit, the Go
-runtime that also reads ocr-formulas, offers: v3 in eleven scripts, and v5
-and v6. All run paddle-page-v1, and R and OCRKit return the same lines,
-boxes and confidences (`tools/paddle-parity/run.sh`, a developer check
-that needs Go and is left out of the package build, runs R's networks on
-goonnx to compare). ocr_models() gains a `name` column
-("PaddleOCR v6 · Tiny") and lists only formulas whose pipeline this
-package implements.
-
-```r
-ocr_install("ppocr-v6-tiny")
-ocr_read("scanned.png", "ppocr-v6-tiny", offline=TRUE)$pages[[1]]$lines
-```
-
-* Formulas may be schema 2: an optional `display` block and artifact
-  `size`, which downloads now check.
-* A Paddle character list may be a dictionary `.txt` (one class per line)
-  as well as an `inference.yml`, and a class may be several code points,
-  such as a flag emoji.
-* Lines on one row that start at the same left edge are now ordered by top,
-  right, then bottom edge, so the order no longer depends on detection order.
-* The package no longer needs Go. The pleias-printed and pleias-auto
-  profiles, which ran OCRKit's Go engine through a native bridge, are
-  removed with ocr_build_pleias(). Their formulas stay in the catalogue;
-  ocr_models() leaves them out and ocr_info() refuses them. For printed
-  documents, read the page with a Paddle model and group tables with
-  pleias-tables, as in the full-page example below.
-
-## Two-tier headers in 0.1.1
+## Two-tier headers
 
 The R reader separates a collapsed first header row when distinct parent
 cells sit above and within 20% of the midpoint (relative to column spacing)
@@ -108,7 +80,7 @@ units, including standalone labels spanning both tiers. A value of one is
 the default when no such pattern is resolved. These fields do not cover
 arbitrary merged cells. Raw model span classes remain unchanged.
 
-## Full-page English OCR in 0.1.2
+## Full-page OCR
 
 ```r
 doc <- ocr_read("scanned.pdf", "ppocr-v5-english", pages=1:2, offline=TRUE)
