@@ -40,14 +40,15 @@ math_line <- function(input,f,preset,offline,paths=fetch(f,offline)) {
   if (nrow(img)!=96 || ncol(img)>2048 || ncol(img)<16)
     stop("Supply a 96-pixel high Math1D crop, width 16 to 2048 pixels")
   key <- paths[["math1d_v2_enc"]]
-  if (is.null(sessions[[key]])) {
+  session_key <- paste(paths, collapse = "|")
+  if (is.null(sessions[[session_key]])) {
     v <- jsonlite::read_json(paths[["math1d_v2_vocab"]],simplifyVector=TRUE)
-    sessions[[key]] <- list(enc=onnxr::onnx_model(key),
+    sessions[[session_key]] <- list(enc=onnxr::onnx_model(key),
       dec=onnxr::onnx_model(paths[["math1d_v2_dec_step_kv"]]),
       cfg=jsonlite::read_json(paths[["math1d_v2_config"]]),
       parts=math_vocab(v),cont=which(v$itos=="\\cont"))
   }
-  m <- sessions[[key]]
+  m <- sessions[[session_key]]
   w <- ncol(img)
   x <- array(0,c(1,1,96,8*ceiling(w/8)))
   x[1,1,,seq_len(w)] <- 1-round(255*(.299*img[,,1]+.587*img[,,2]+.114*img[,,3]))/255

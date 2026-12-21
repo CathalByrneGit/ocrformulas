@@ -33,20 +33,15 @@ ocr_validate <- function(path) {
     fields(f$display, "family", c("variant","languages","note"))
     stopifnot(all(vapply(f$display, text1, logical(1))))
   }
-  if (f$pipeline %in% c("pleias-math-v1","pleias-hw-v1","pleias-linenet-v1")) {
-    filename <- switch(f$pipeline, "pleias-math-v1"="pleias-math-line.json",
-                       "pleias-hw-v1"="pleias-handwriting-line.json",
-                       "pleias-linenet-v1"="pleias-handwriting.json")
-    pinned <- jsonlite::read_json(system.file("formulas",filename,
-                                             package="ocrformulas",mustWork=TRUE))
-    # These readers follow the upstream file names, so a formula may not repin them.
-    stopifnot(identical(f$revision,pinned$revision),identical(f$repository,pinned$repository))
-    fields(f$artifacts,names(pinned$artifacts))
-    for (key in names(pinned$artifacts)) {
-      stopifnot(identical(f$artifacts[[key]]$path,pinned$artifacts[[key]]$path),
-                identical(f$artifacts[[key]]$sha256,pinned$artifacts[[key]]$sha256))
-    }
-  } else fields(f$artifacts, c("network",if (f$pipeline=="rel2-lines-v1") "glyphs" else "config",if (f$pipeline=="paddle-page-v1") "detector"))
+  roles <- switch(f$pipeline,
+    "rel2-lines-v1" = c("network", "glyphs"),
+    "paddle-ctc-v1" = c("network", "config"),
+    "paddle-page-v1" = c("network", "config", "detector"),
+    "pleias-math-v1" = c("math1d_v2_enc", "math1d_v2_dec_step_kv",
+                         "math1d_v2_vocab", "math1d_v2_config"),
+    "pleias-hw-v1" = c("rec_hw_latin", "vocabs"),
+    "pleias-linenet-v1" = c("linenet_v4", "rec_hw_latin", "vocabs"))
+  fields(f$artifacts, roles)
   for (role in names(f$artifacts)) {
     a <- f$artifacts[[role]]
     fields(a, c("path","sha256",if(role=="detector") c("repository","revision")),
@@ -69,6 +64,7 @@ ocr_validate <- function(path) {
 }
 
 ocr_info <- function(model = "pleias-tables") {
+  if (text1(model) && endsWith(model, ".json")) return(ocr_validate(model))
   stopifnot(matches(model, "^[a-z][a-z0-9-]*\\z"))
   f <- ocr_validate(file.path(catalogue(), paste0(model, ".json")))
   stopifnot(identical(f$id, model))

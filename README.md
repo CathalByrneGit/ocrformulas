@@ -1,10 +1,16 @@
 # ocrformulas 0.1.5
 
-Run document model components locally from R. All profiles are experimental.
-The bundled registry is a snapshot of the sibling catalogue repository,
-[ocr-formulas](https://github.com/CathalByrneGit/ocr-formulas). This repository
-is the R package that reads it.
-Every profile runs in R through onnxr: no Go, C compiler, Python or model server.
+Run document models locally from R. [ocr-formulas](https://github.com/CathalByrneGit/ocr-formulas) owns the model catalogue, artifact pins, presets and verification records. This package implements the supported pipelines through onnxr. Its bundled snapshot supports existing callers and offline discovery.
+
+Select a catalogue entry by ID or pass the path to a formula directly:
+
+```r
+formula <- "ocr-formulas/formulas/ppocr-v6-tiny.json"
+ocr_install(formula)
+result <- ocr_read("page.png", model = formula, offline = TRUE)
+```
+
+Set `options(ocrformulas.catalogue = "ocr-formulas/formulas")` to resolve IDs against a catalogue checkout. New formulas for supported pipelines can be used without a package release. A new pipeline needs an implementation when it uses different preprocessing, tensor interfaces or decoding.
 
 ## Quick start
 

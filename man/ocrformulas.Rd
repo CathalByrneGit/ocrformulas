@@ -18,7 +18,7 @@ ocr_read(input, model = "pleias-tables", preset = "default",
 ocr_tables(result)
 }
 \arguments{
-\item{model}{Formula ID returned by ocr_models.}
+\item{model}{Formula ID returned by ocr_models or a path to a local JSON formula.}
 \item{path}{Local formula JSON file.}
 \item{offline}{Require checksum-verified cached model files.}
 \item{input}{PDF path or data frame with character text and numeric x0, y0, x1, y1
