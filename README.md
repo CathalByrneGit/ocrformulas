@@ -1,4 +1,4 @@
-# ocrformulas 0.1.0
+# ocrformulas 0.1.1
 
 Run document model components locally from R. Both profiles are experimental.
 The bundled registry is a snapshot of the sibling ocr-formulas repository.
@@ -11,7 +11,7 @@ From the directory containing the package archive, in R:
 ```r
 install.packages(c("digest", "jsonlite", "onnxr", "pdftools", "png"))
 onnxr::onnx_install()
-install.packages("ocrformulas_0.1.0.tar.gz", repos=NULL, type="source")
+install.packages("ocrformulas_0.1.1.tar.gz", repos=NULL, type="source")
 library(ocrformulas)
 ocr_models()
 ocr_install("pleias-tables")
@@ -59,3 +59,12 @@ run source("tools/verify.R") with ocr-formulas checked out alongside it.
 Run R CMD build and R CMD check --no-manual on the source archive.
 Tested on Linux x86-64, R 4.5.0, onnxr 0.1.2 (fcbcac0), ORT 1.25.1.
 Replace the placeholder maintainer address before publication.
+
+## Two-tier headers in 0.1.1
+
+The R reader separates a collapsed first header row when distinct parent
+cells sit above and within 20% of the midpoint (relative to column spacing)
+of two adjacent child labels. It reports row_span and column_span in grid
+units, including standalone labels spanning both tiers. A value of one is
+the default when no such pattern is resolved. These fields do not cover
+arbitrary merged cells. Raw model span classes remain unchanged.

@@ -46,7 +46,7 @@ ocr_read <- function(input, model="pleias-tables", preset="default",
     a <- features(x,width[j],height[j],m$glyph)
     out <- infer(m$net,a$f,a$ge)
     list(page=pages[j],width=width[j],height=height[j],lines=x,
-         tables=decode(x,out,f$presets[[preset]]$threshold))
+         tables=lapply(decode(x,out,f$presets[[preset]]$threshold),resolve_headers))
   })
   structure(list(formula=f,preset=preset,pages=results),class="ocr_document")
 }

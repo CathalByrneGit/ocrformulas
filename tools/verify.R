@@ -24,6 +24,15 @@ for (path in paths) {
   actual <- ocr_tables(ocr_read(x,width=d$width,height=d$height,offline=TRUE))
   stopifnot(length(ref)==nrow(d$tables),length(actual)==length(ref))
   for (j in seq_along(ref)) {
+    keys <- c("line","row","column")
+    stopifnot(identical(actual[[j]][keys],ref[[j]][keys]))
+    if (basename(path)=="spanning.json") {
+      cells <- d$tables$result$cells[[j]]
+      t <- actual[[j]]
+      k <- match(t$line-1L,unlist(cells$lines))
+      stopifnot(!anyNA(k),all(t$row_span==cells$row_span[k]),
+                all(t$column_span==cells$col_span[k]))
+    }
     t <- ref[[j]]
     ids <- as.character(t$line-1)
     expected <- function(key) as.integer(d$tables[[key]][j,ids])

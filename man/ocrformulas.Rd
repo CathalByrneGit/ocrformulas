@@ -35,7 +35,7 @@ Paddle returns text, confidence, review flag and provenance. ocr_tables
 returns a list of long data frames with one row per source line.}
 \details{Set options ocrformulas.catalogue and ocrformulas.cache to local
 directories. Model files download from Hugging Face when missing unless offline.
-Pleias uses embedded text and geometry only. Span classes are raw predictions.}
+Pleias uses embedded text and geometry only. Span classes are raw predictions. The row_span and column_span fields default to one and describe inferred two-tier headers over pairs of columns.}
 \examples{
 ocr_models()
 ocr_info()$presets
