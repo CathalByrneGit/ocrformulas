@@ -2,6 +2,7 @@
 
 - Read and install models directly from a local JSON formula. Supported pipelines use the artifact pins and presets supplied by the formula.
 
+- Add a native Pleias upright-page pipeline for single-pass detection, base printed recognition and table grouping.
 - Added native readers for the Myna prepared ASCII line formula and the Pleias printed line formulas.
 # ocrformulas 0.1.5
 
