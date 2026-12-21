@@ -1,7 +1,9 @@
-# ocrformulas 0.1.3
+# ocrformulas 0.1.4
 
 Run document model components locally from R. All profiles are experimental.
-The bundled registry is a snapshot of the sibling ocr-formulas repository.
+The bundled registry is a snapshot of the sibling catalogue repository,
+[ocr-formulas](https://github.com/CathalByrneGit/ocr-formulas). This repository
+is the R package that reads it.
 The optional printed and automatic Pleias readers need Go at build time. No Python or model server is required for inference.
 
 ## Quick start
@@ -11,7 +13,7 @@ From the directory containing the package archive, in R:
 ```r
 install.packages(c("digest", "jsonlite", "onnxr", "pdftools", "png"))
 onnxr::onnx_install()
-install.packages("ocrformulas_0.1.1.tar.gz", repos=NULL, type="source")
+install.packages("ocrformulas_0.1.4.tar.gz", repos=NULL, type="source")
 library(ocrformulas)
 ocr_models()
 ocr_install("pleias-tables")
@@ -60,6 +62,13 @@ run source("tools/verify.R") with ocr-formulas checked out alongside it.
 Run R CMD build and R CMD check --no-manual on the source archive.
 Tested on Linux x86-64, R 4.5.0, onnxr 0.1.2 (fcbcac0), ORT 1.25.1.
 Replace the placeholder maintainer address before publication.
+
+## Native bridge update in 0.1.4
+
+The Pleias bridge now pins OCRKit a3d5d21 (v0.1.0) and goonnx b854f15,
+which reuse tensor buffers. Results are byte-identical to 0.1.3 on the
+catalogue fixtures. The pleias-tables formula now pins the same upstream
+revision as the other Pleias formulas (0.1.1, same file hashes).
 
 ## Two-tier headers in 0.1.1
 
@@ -116,7 +125,9 @@ with one-based row and column indices. The preset threshold flags lines for
 review. It does not modify the upstream recognition settings. Each page is
 temporarily encoded as PNG and the native result as JSON. The engine is
 reused in the same R process. Set options(ocrformulas.runtime=...) before
-building to choose a writable library directory.
+building to choose a writable library directory. The library name includes
+a digest of the Go sources, so a package update that changes the pinned
+OCRKit version asks for ocr_build_pleias() again.
 
 The printed profile handles orientation, detection, script routing, print
 recognition and layout. It does not automatically invoke specialist readers.
