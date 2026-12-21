@@ -70,7 +70,7 @@ detect_lines <- function(img,paths,f,preset) {
     }
     rows[i] <- group
   }
-  d[order(rows,d$x0),]
+  d[order(rows,d$x0,d$y0,d$x1,d$y1),]
 }
 
 read_pages <- function(input,f,preset,pages,offline) {

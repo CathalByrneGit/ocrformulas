@@ -1,4 +1,4 @@
-# ocrformulas 0.1.4
+# ocrformulas 0.1.5
 
 Run document model components locally from R. All profiles are experimental.
 The bundled registry is a snapshot of the sibling catalogue repository,
@@ -13,7 +13,7 @@ From the directory containing the package archive, in R:
 ```r
 install.packages(c("digest", "jsonlite", "onnxr", "pdftools", "png"))
 onnxr::onnx_install()
-install.packages("ocrformulas_0.1.4.tar.gz", repos=NULL, type="source")
+install.packages("ocrformulas_0.1.5.tar.gz", repos=NULL, type="source")
 library(ocrformulas)
 ocr_models()
 ocr_install("pleias-tables")
@@ -62,6 +62,29 @@ run source("tools/verify.R") with ocr-formulas checked out alongside it.
 Run R CMD build and R CMD check --no-manual on the source archive.
 Tested on Linux x86-64, R 4.5.0, onnxr 0.1.2 (fcbcac0), ORT 1.25.1.
 Replace the placeholder maintainer address before publication.
+
+## PaddleOCR models in 0.1.5
+
+The catalogue now holds the 18 PaddleOCR page models that OCRKit, the Go
+runtime that also reads ocr-formulas, offers: v3 in eleven scripts, and v5
+and v6. All run paddle-page-v1, and R and OCRKit return the same lines,
+boxes and confidences (`tools/paddle-parity/run.sh` checks this, running
+R's networks on goonnx). ocr_models() gains a `name` column
+("PaddleOCR v6 · Tiny") and lists only formulas whose pipeline this
+package implements.
+
+```r
+ocr_install("ppocr-v6-tiny")
+ocr_read("scanned.png", "ppocr-v6-tiny", offline=TRUE)$pages[[1]]$lines
+```
+
+* Formulas may be schema 2: an optional `display` block and artifact
+  `size`, which downloads now check.
+* A Paddle character list may be a dictionary `.txt` (one class per line)
+  as well as an `inference.yml`, and a class may be several code points,
+  such as a flag emoji.
+* Lines on one row that start at the same left edge are now ordered by top,
+  right, then bottom edge, so the order no longer depends on detection order.
 
 ## Native bridge update in 0.1.4
 
