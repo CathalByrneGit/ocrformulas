@@ -2,6 +2,7 @@
 
 - Read and install models directly from a local JSON formula. Supported pipelines use the artifact pins and presets supplied by the formula.
 
+- Added native readers for the Myna prepared ASCII line formula and the Pleias printed line formulas.
 # ocrformulas 0.1.5
 
 - Added 18 PaddleOCR page formulas covering v3 in eleven scripts and v5 and v6 variants. Added a developer parity check against OCRKit.

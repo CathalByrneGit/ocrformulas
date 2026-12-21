@@ -13,7 +13,7 @@ fields <- function(x, keys, optional=character()) {
 # The pipelines this package runs, in R on onnxr. Others in the catalogue,
 # such as pleias-printed-v1, are left out.
 pipelines <- c("rel2-lines-v1","paddle-ctc-v1","paddle-page-v1",
-               "pleias-math-v1","pleias-hw-v1","pleias-linenet-v1")
+               "pleias-math-v1","pleias-hw-v1","pleias-linenet-v1","myna-greedy-ink-v1","pleias-ctc-line-v1")
 
 text1 <- function(x) is.character(x) && length(x)==1 && !is.na(x) && nzchar(x)
 
@@ -34,6 +34,8 @@ ocr_validate <- function(path) {
     stopifnot(all(vapply(f$display, text1, logical(1))))
   }
   roles <- switch(f$pipeline,
+    "myna-greedy-ink-v1" = c("network", "config"),
+    "pleias-ctc-line-v1" = c("network", "vocabs"),
     "rel2-lines-v1" = c("network", "glyphs"),
     "paddle-ctc-v1" = c("network", "config"),
     "paddle-page-v1" = c("network", "config", "detector"),

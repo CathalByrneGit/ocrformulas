@@ -16,6 +16,11 @@ ocr_read <- function(input, model="pleias-tables", preset="default",
     stopifnot(is.null(width),is.null(height))
     return(read_pages(input,f,preset,pages,offline))
   }
+  if (f$pipeline %in% c("myna-greedy-ink-v1","pleias-ctc-line-v1")) {
+    stopifnot(is.null(pages),is.null(width),is.null(height))
+    if (f$pipeline=="myna-greedy-ink-v1") return(myna_line(input,f,preset,offline))
+    return(hw_line(input,f,preset,offline))
+  }
   if (f$pipeline=="pleias-hw-v1") {
     stopifnot(is.null(pages),is.null(width),is.null(height))
     return(hw_line(input,f,preset,offline))

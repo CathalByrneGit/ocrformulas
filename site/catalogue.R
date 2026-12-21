@@ -17,6 +17,17 @@ other <- setdiff(tools::file_path_sans_ext(list.files(getOption("ocrformulas.cat
                                                      pattern = "[.]json$")), models$model)
 references <- tools::file_path_sans_ext(list.files(file.path(catalogue, "reference"),
                                                    pattern = "[.]json$"))
+pipeline_files <- list.files(file.path(catalogue, "pipelines"), pattern = "[.]json$",
+                             full.names = TRUE)
+pipeline_rows <- unlist(lapply(pipeline_files, function(path) {
+  profile <- jsonlite::read_json(path)
+  stopifnot(identical(profile$id, tools::file_path_sans_ext(basename(path))))
+  vapply(names(profile$implementations), function(runtime) {
+    status <- profile$implementations[[runtime]]$verification
+    if (is.null(status)) status <- "Unrecorded"
+    sprintf("| %s | `%s` | %s |", link(profile$id, "pipelines"), runtime, status)
+  }, character(1))
+}), use.names = FALSE)
 writeLines(c(
   "# Models",
   "",
@@ -35,6 +46,15 @@ writeLines(c(
   "| Formula | Pipeline | Formula version |",
   "| --- | --- | --- |",
   rows,
+  "",
+  "## Whole-document profiles",
+  "",
+  "These catalogue contracts use their listed upstream adapters. The R runtime",
+  "supports the component formulas above. See the model trials for scope and commands.",
+  "",
+  "| Profile | Adapter | Verification |",
+  "| --- | --- | --- |",
+  pipeline_rows,
   "",
   "## Other runtimes and reference bundles",
   "",
