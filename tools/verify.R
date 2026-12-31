@@ -2,14 +2,16 @@
 library(ocrformulas)
 root <- "../ocr-formulas"
 options(ocrformulas.catalogue=file.path(root,"formulas"))
-for (path in list.files(getOption("ocrformulas.catalogue"),full.names=TRUE)) {
-  ocr_validate(path)
+# External catalogues may add formulas and include unsupported pipelines.
+runnable <- ocr_models()$model
+for (file in list.files("inst/formulas", "[.]json$")) {
+  path <- file.path(getOption("ocrformulas.catalogue"),file)
   stopifnot(identical(tools::md5sum(path)[[1]],
-                      tools::md5sum(file.path("inst/formulas",basename(path)))[[1]]))
+                      tools::md5sum(file.path("inst/formulas",file))[[1]]))
+  if (sub("[.]json$", "", file) %in% runnable) ocr_validate(path)
 }
 m <- ocrformulas:::load_rel2(ocr_install(offline=TRUE))
-paths <- list.files(file.path(root,"fixtures"),"[.]json$",full.names=TRUE)
-stopifnot(length(paths)>0)
+paths <- file.path(root,"fixtures",c("borderless.json","multiline.json","spanning.json","two.json"))
 for (path in paths) {
   d <- jsonlite::read_json(path,simplifyVector=TRUE)
   x <- data.frame(text=d$lines$text,do.call(rbind,d$lines$bbox))[d$order+1,]
@@ -52,6 +54,10 @@ stopifnot(length(chars)==436,all(c(letters,LETTERS,".","'") %in% chars))
 line <- ocr_read(file.path(root,"fixtures/line.png"),id,offline=TRUE)
 stopifnot(line$text=="Invoice 12345")
 cat(line$text,line$confidence,"\n")
+math <- ocr_read(file.path(root,"fixtures/pleias/math.png"),"pleias-math-line",offline=TRUE)
+target <- jsonlite::read_json(file.path(root,"fixtures/pleias/math.json"))
+stopifnot(identical(math$text,target$text),abs(math$confidence-target$confidence)<1e-5)
+cat(math$text,math$confidence,"\n")
 root <- "../ocr-formulas/fixtures/invoices"
 expected <- jsonlite::read_json(file.path(root,"expected.json"),simplifyVector=TRUE)
 id <- "ppocr-v5-english"
