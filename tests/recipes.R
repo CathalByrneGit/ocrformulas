@@ -44,3 +44,19 @@ layout$steps <- list(list(op="rel2-layout"),list(op="resolve-headers"))
 stopifnot(valid(layout))
 bad <- layout; bad$steps <- rev(layout$steps)
 stopifnot(!valid(bad))
+hybrid <- page
+hybrid$steps <- c(list(list(op="prefer-embedded",min_chars=2L)),page$steps,
+                  list(list(op="rel2-layout",threshold=.5),list(op="resolve-headers")))
+for (role in c("layout","glyphs")) {
+  art <- layout$artifacts[[if(role=="layout") "network" else role]]
+  art$repository <- layout$repository
+  art$revision <- layout$revision
+  hybrid$artifacts[[role]] <- art
+}
+stopifnot(valid(hybrid))
+bad <- hybrid; bad$artifacts$layout$revision <- NULL
+stopifnot(!valid(bad))
+bad <- hybrid; bad$steps[[1]]$min_chars <- 0L
+stopifnot(!valid(bad))
+bad <- hybrid; bad$steps[[4]]$threshold <- 2
+stopifnot(!valid(bad))

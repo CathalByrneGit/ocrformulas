@@ -1,59 +1,106 @@
 # ocrformulas
 
-See [NEWS.md](NEWS.md) for release history.
-See the [documentation site](https://cathalbyrnegit.github.io/ocrformulas/) for the API reference and current catalogue.
+Run document recognition locally in R with checksum-verified ONNX models.
+The [catalogue](https://github.com/CathalByrneGit/ocr-formulas) supplies
+weights, operation settings and verification fixtures. See the
+[API reference](https://cathalbyrnegit.github.io/ocrformulas/manual.html),
+[release history](NEWS.md) and [verification results](#verification).
 
-Run document models locally from R. [ocr-formulas](https://github.com/CathalByrneGit/ocr-formulas) owns the model catalogue, artifact pins, presets and verification records. This package implements the supported pipelines through onnxr. Its bundled snapshot supports existing callers and offline discovery.
-
-## Quick start
-
-Install the package and ONNX Runtime.
+## Read a document
 
 ```r
 install.packages(c("digest", "jsonlite", "onnxr", "pdftools", "png", "remotes"))
 onnxr::onnx_install()
-remotes::install_github("CathalByrneGit/ocrformulas")
+remotes::install_github("CathalByrneGit/ocrformulas@v1.0.0")
+
 library(ocrformulas)
-ocr_models()
+ocr_install("ppocr-v5-english")
+ocr_install("pleias-tables")
+doc <- ocr_read("report.pdf", model = "auto", offline = TRUE)
+print(doc)
+ocr_text(doc)
+ocr_tables(doc, format = "wide")
+plot(doc, page = 1)
 ```
 
-Select a catalogue entry by ID or pass the path to a formula directly:
+The existing default, pleias-tables, accepts embedded PDF text or positioned
+lines. Use auto for a mixture of digital pages and English scans. It chooses
+embedded text on any page with nonblank words, even if the only word is a
+footer. Force ppocr-v5-english on partial or unreliable text layers. Use
+`pages` to select PDF pages in a specific order. A page's `source` in auto
+mode identifies embedded text (PDF points) or OCR (pixels). Coordinates
+start at the top left of each corrected page.
+
+## Review and export
 
 ```r
-formula <- "ocr-formulas/formulas/ppocr-v6-tiny.json"
-ocr_install(formula)
-result <- ocr_read("page.png", model = formula, offline = TRUE)
+lines <- as.data.frame(doc)
+lines[which(lines$review), ]
+ocr_text(doc, order = "columns")
+writeLines(ocr_markdown(doc), "report.md", useBytes = TRUE)
+writeLines(ocr_json(doc), "report.json", useBytes = TRUE)
+ocr_csv(doc, "lines.csv")
+ocr_searchable_pdf(doc, "report.pdf", "searchable.pdf")
 ```
 
-Set `options(ocrformulas.catalogue = "ocr-formulas/formulas")` to resolve IDs against a catalogue checkout. New formulas for supported pipelines can be used without a package release. A new pipeline needs an implementation when it uses different preprocessing, tensor interfaces or decoding.
+The plot shows line and table geometry. Its page argument is a position in
+the result. Long tables retain coordinates, line IDs and predicted spans.
+Wide tables keep all rows including headers, put multiline cells in one
+string and use NA for unoccupied positions. Column order recognizes a clear
+two-column gutter. It can misread tables and pages with spanning headings.
 
-See the [catalogue guide](https://github.com/CathalByrneGit/ocr-formulas/blob/main/r-usage.md) for model-specific inputs, outputs and examples.
+Searchable export needs Cairo and the original source. It creates a new
+raster PDF with approximate selectable text beneath each image. Different
+page sizes share a common canvas. Keep the original for vector graphics,
+links and annotations. Treat extracted content as untrusted when rendering
+Markdown or importing CSV into spreadsheets.
 
-Use options(ocrformulas.cache="...") for a shared artifact directory.
-Only point options(ocrformulas.catalogue="...") at reviewed local formulas.
-Hashes protect against corrupt downloads. A malicious catalogue could replace
-both the model and hash. Model sessions stay in memory until R exits.
-
-## Development
-
-From this repository root, install the package, prefetch `pleias-tables`, `ppocr-v5-english-line`, `ppocr-v5-english` and `pleias-math-line`, then
-run source("tools/verify.R") with ocr-formulas checked out alongside it.
-Run R CMD build and R CMD check --no-manual on the source archive.
-Tested on Linux x86-64, R 4.5.0, onnxr 0.1.2 (fcbcac0), ORT 1.25.1.
-Replace the placeholder maintainer address before publication.
-
-## Experimental line recipes for 0.2.0
-
-The companion catalogue’s design/recipes branch contains two self-contained
-schema 3 formulas in recipes/. Use the development version of this package.
+## Correct scans and manage resources
 
 ```r
-formula <- "../ocr-formulas/recipes/english-line.json"
-ocr_install(formula)
-ocr_read("../ocr-formulas/fixtures/line.png", formula, offline = TRUE)
+scan <- ocr_read("scan.png", "ppocr-v5-english", rotation = "auto",
+                 deskew = TRUE, batch_size = 8, offline = TRUE)
+ocr_cache_info("ppocr-v5-english")
+ocr_unload()
 ```
 
-With both recipes cached, run `source("tools/recipe-demo.R")` from this
-package root to compare both readers with their legacy equivalents.
-Only use trusted formulas. The compiler checks operation types and parameters.
-Model compatibility and output shapes still require inference tests.
+Automatic rotation tries all four quarter turns and scores recognized
+characters weighted by confidence. Set 0, 90, 180 or 270 clockwise for a
+known orientation. Deskew estimates up to five degrees from horizontal
+ink projections. Both are heuristics. Enabling either forces auto to use
+OCR. PDF rendering defaults to 150 DPI. Native Paddle page batching groups
+equal-width tensors within each chunk, preserving single-line padding.
+The default is one. Some ONNX models only accept one image at a time.
+
+Use `options(ocrformulas.cache = "...")` for a shared artifact directory.
+Offline mode requires verified files. Unloading clears in-memory sessions
+and dictionaries and keeps downloaded files. Model licenses vary.
+
+## Data-only recipes
+
+With the companion catalogue checked out alongside this repository, run
+the following from the package root.
+
+```r
+formula <- "../ocr-formulas/recipes/english-document.json"
+ocr_install(formula)
+result <- ocr_read("../ocr-formulas/fixtures/invoices/invoice.png",
+                   formula, offline = TRUE)
+ocr_tables(result)
+```
+
+Version 1.0 accepts the existing schema 1 and 2 formulas and
+[schema 3 recipes](https://github.com/CathalByrneGit/ocr-formulas/tree/main/recipes).
+Use `ocr_models()` for the bundled models or set
+`options(ocrformulas.catalogue = "../ocr-formulas/formulas")` for external
+IDs. Recipe paths work directly. Steps use built-in operations and typed
+transitions. New weights with matching interfaces can use JSON alone.
+New tensor or decoding contracts still need runtime support. Only use
+reviewed local formulas. A checksum cannot protect against someone changing
+both a model and its expected hash.
+
+## Verification
+
+The [verification record](VERIFICATION.md) describes the fixtures, tested
+versions, timing and limitations. Run `R CMD build .` and
+`R CMD check --no-manual ocrformulas_1.0.0.tar.gz` for the offline tests.

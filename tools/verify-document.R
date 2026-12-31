@@ -10,6 +10,8 @@ grid::grid.raster(img,width=1,height=1,interpolate=FALSE)
 dev.off()
 doc <- ocr_read(scan,"auto",pages=2:1,offline=TRUE,batch_size=8)
 print(doc)
+recipe <- ocr_read(scan,"../ocr-formulas/recipes/english-document.json",pages=2:1,offline=TRUE)
+stopifnot(isTRUE(all.equal(recipe$pages,doc$pages,tolerance=1e-5)))
 stopifnot(identical(vapply(doc$pages,function(p)p$source,character(1)),c("ocr","embedded")),
           grepl("INV-2026-0042",ocr_text(doc)[1]),grepl("Native document",ocr_text(doc)[2]),
           length(ocr_tables(doc))>=1,nrow(as.data.frame(doc))>1)

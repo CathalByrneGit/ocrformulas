@@ -8,6 +8,7 @@ recipe_ops <- function(steps) {
 
 recipe_roles <- function(f) {
   switch(recipe_ops(f$steps)[1],
+    "prefer-embedded"=c("network","config","detector","layout","glyphs"),
     "detect-db"=c("network","config","detector"),
     "encode-math1d"=c("math1d_v2_enc","math1d_v2_dec_step_kv",
                       "math1d_v2_vocab","math1d_v2_config"),
@@ -20,6 +21,28 @@ recipe_roles <- function(f) {
 compile_recipe <- function(f) {
   ops <- recipe_ops(f$steps)
   first <- f$steps[[1]]
+  if (ops[1]=="prefer-embedded") {
+    stopifnot(identical(ops,c("prefer-embedded","detect-db","map-crops",
+                              "rel2-layout","resolve-headers")))
+    fields(first,c("op","min_chars"))
+    fields(f$steps[[4]],c("op","threshold"))
+    fields(f$steps[[5]],"op")
+    threshold <- f$steps[[4]]$threshold
+    stopifnot(is.integer(first$min_chars),length(first$min_chars)==1,first$min_chars>=1L,
+              is.numeric(threshold),length(threshold)==1,threshold>0,threshold<1,
+              endsWith(f$artifacts$layout$path,".onnx"),endsWith(f$artifacts$glyphs$path,".npy"))
+    page <- f
+    page$steps <- f$steps[2:3]
+    page$artifacts <- f$artifacts[c("network","config","detector")]
+    reader <- compile_recipe(page)
+    layout <- f
+    layout$artifacts <- list(network=f$artifacts$layout,glyphs=f$artifacts$glyphs)
+    return(function(input,preset,pages,width,height,offline,controls) {
+      stopifnot(is.null(width),is.null(height))
+      auto_document(input,pages,preset,offline,controls,page,layout,reader,
+                    first$min_chars,threshold,f)
+    })
+  }
   if (ops[1]=="detect-db") {
     stopifnot(identical(ops,c("detect-db","map-crops")))
     fields(first,c("op","max_side"))

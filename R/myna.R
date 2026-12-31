@@ -8,7 +8,7 @@ myna_line <- function(input, f, preset, offline) {
   key <- paste(paths, collapse = "|")
   if (is.null(sessions[[key]])) {
     v <- jsonlite::read_json(paths[["config"]])$vocab
-    if (is.character(v)) v <- jsonlite::fromJSON(v)
+    if (is.character(v)) v <- jsonlite::parse_json(v)
     sessions[[key]] <- list(net = onnxr::onnx_model(paths[["network"]]),
                             chars = unlist(v$chars), blank = if (is.null(v$blank)) 0L else v$blank)
   }

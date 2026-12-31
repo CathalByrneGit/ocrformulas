@@ -51,6 +51,7 @@ page_numbers <- function(input,pages) {
     return(1L)
   }
   if (!requireNamespace("pdftools",quietly=TRUE)) stop("Install pdftools for PDFs")
+  stopifnot(file.exists(input))
   n <- pdftools::pdf_info(input)$pages
   if (is.null(pages)) return(seq_len(n))
   stopifnot(is.numeric(pages),length(pages)>0,all(pages %in% seq_len(n)))
@@ -70,20 +71,24 @@ column_order <- function(d,width) {
   seq_len(nrow(d))
 }
 
-auto_document <- function(input,pages,preset,offline,controls) {
+auto_document <- function(input,pages,preset,offline,controls,
+                          page_model=ocr_info("ppocr-v5-english"),
+                          layout=ocr_info("pleias-tables"),reader=NULL,min_chars=1L,
+                          threshold=layout$presets[[preset]]$threshold,
+                          formula=list(id="auto",recognizer=page_model,layout=layout)) {
   ids <- page_numbers(input,pages)
   use_pdf <- is_pdf(input) && identical(controls$rotation,0) && !controls$deskew
   if (use_pdf) {
     words <- pdftools::pdf_data(input)
     sizes <- pdftools::pdf_pagesize(input)
   }
-  page_model <- ocr_info("ppocr-v5-english")
-  layout <- ocr_info("pleias-tables")
   stopifnot(preset %in% intersect(names(layout$presets),names(page_model$presets)))
   result <- lapply(ids,function(i) {
-    embedded <- use_pdf && any(nzchar(trimws(words[[i]]$text)))
+    embedded <- use_pdf && sum(nchar(trimws(words[[i]]$text)))>=min_chars
     if (embedded) {
       p <- list(width=sizes$width[i],height=sizes$height[i],lines=pdf_lines(words[[i]]))
+    } else if (!is.null(reader)) {
+      p <- reader(input,preset,if(is_pdf(input)) i,NULL,NULL,offline,controls)$pages[[1]]
     } else {
       p <- read_pages(input,page_model,preset,if(is_pdf(input)) i,offline,
                       controls=controls)$pages[[1]]
@@ -97,10 +102,10 @@ auto_document <- function(input,pages,preset,offline,controls) {
       m <- load_rel2(fetch(layout,offline))
       a <- features(p$lines,p$width,p$height,m$glyph)
       out <- infer(m$net,a$f,a$ge)
-      p$tables <- lapply(decode(p$lines,out,layout$presets[[preset]]$threshold),resolve_headers)
+      p$tables <- lapply(decode(p$lines,out,threshold),resolve_headers)
     }
     p
   })
-  structure(list(formula=list(id="auto",recognizer=page_model,layout=layout),
+  structure(list(formula=formula,
                  preset=preset,pages=result),class="ocr_document")
 }
