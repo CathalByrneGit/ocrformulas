@@ -54,6 +54,7 @@ jobs:
             grep -q 'extraction.html' "site/$page.html"
             grep -q 'ocrformulas.css' "site/$page.html"
           done
+          Rscript tools/check-reference.R
 
       # PR builds: upload the rendered site as a downloadable preview artifact.
       - if: github.event_name == 'pull_request'

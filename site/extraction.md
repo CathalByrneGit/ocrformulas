@@ -85,3 +85,11 @@ ocr_json(bill)
 The [invoice schema](https://github.com/CathalByrneGit/ocr-formulas/blob/main/extraction/invoice.json)
 uses the same rules as R. It is an extraction specification, separate from the
 [recipe](/recipes.html) that recognizes the document.
+
+## Function reference
+
+- [ocr_object()](/manual/ocr-object.html) groups fields into a record.
+- [ocr_field()](/manual/ocr-field.html) sets the type and matching rules.
+- [ocr_array()](/manual/ocr-array.html) collects repeated values or rows.
+- [ocr_extract()](/manual/ocr-extract.html) applies the schema.
+- [ocr_evidence()](/manual/ocr-evidence.html) traces each value to its source.

@@ -1,8 +1,72 @@
 # Schemas are data. The same representation is used in R and JSON.
+#' Define a named record
+#'
+#' Group named fields into a reusable extraction schema. Objects can nest.
+#' Names start with a letter or underscore and contain letters, digits or
+#' underscores.
+#'
+#' @param ... Named field specifications, scalar type names, objects or arrays.
+#' @returns A data-only object specification. Extraction produces a named list.
+#' @seealso [ocr_field()], [ocr_array()], [ocr_extract()]
+#' @export
+#' @examples
+#' ocr_object(reference = "string", amount = ocr_field("number", min = 0))
 ocr_object <- function(...) list(type="object",properties=list(...))
 
+#' Define repeated fields or table rows
+#'
+#' Collect repeated scalar labels as a vector or map an object of scalar fields
+#' to table columns.
+#'
+#' A matching first-row heading can include a table. Complete rows with
+#' different column IDs use horizontal order. Check positional flags with
+#' [ocr_evidence()].
+#'
+#' @param item A scalar field for repeated labels or an object of scalar
+#'   columns for matching table rows.
+#' @param required If TRUE, request review when absent. Missing values are
+#'   never invented.
+#' @returns A data-only array specification. Arrays of objects produce data
+#'   frames.
+#' @seealso [ocr_object()], [ocr_field()], [ocr_extract()]
+#' @export
+#' @examples
+#' ocr_array(ocr_field("integer", label = "Code"))
+#' ocr_array(ocr_object(sku = "string", quantity = ocr_field("integer", label = "Qty")))
 ocr_array <- function(item,required=TRUE) list(type="array",items=item,required=required)
 
+#' Define a typed scalar field
+#'
+#' Match literal labels and convert the associated value. Patterns apply before
+#' conversion and numeric bounds apply afterwards.
+#'
+#' Boolean fields accept true/false, yes/no or 1/0. Date parsing requires an
+#' exact match. Enum results are factors. Use a trusted schema when supplying a
+#' regular expression.
+#'
+#' @param type One of string, integer, number, boolean, date or enum.
+#'   Character, numeric and logical are supported as lowercase aliases.
+#' @param label Literal case-insensitive label or vector of alternatives.
+#'   Defaults to the field name with underscores replaced by spaces.
+#' @param description Optional context for a custom resolver.
+#' @param required If TRUE, request review when absent. Missing values are
+#'   never invented.
+#' @param position Use auto for inline, right, then below, or select just one
+#'   of these positions.
+#' @param pattern Optional Perl-compatible regular expression tested on the
+#'   trimmed raw value.
+#' @param format Exact date format. Defaults to ISO dates or day/month/year
+#'   with slashes.
+#' @param decimal Decimal point or comma. The other separator groups thousands.
+#' @param choices Allowed enum strings. Matching ignores case.
+#' @param min,max Inclusive numeric bounds.
+#' @returns A data-only field specification for [ocr_object()] or
+#'   [ocr_array()].
+#' @seealso [ocr_object()], [ocr_array()], [ocr_extract()]
+#' @export
+#' @examples
+#' ocr_field("number", label = c("Total", "Total Due"), min = 0)
+#' ocr_field("date", label = "Issued", format = "%d/%m/%Y")
 ocr_field <- function(type="string",label=NULL,description=NULL,required=TRUE,
                       position="auto",pattern=NULL,format=NULL,decimal=".",
                       choices=NULL,min=NULL,max=NULL) {

@@ -9,3 +9,5 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Imports: digest, jsonlite, onnxr, graphics, grDevices, grid
 Suggests: pdftools, png
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2

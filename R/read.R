@@ -20,6 +20,48 @@ pdf_lines <- function(w) {
                x1=max(z$x+z$width),y1=max(z$y+z$height))))
 }
 
+#' Read a document, page or line
+#'
+#' Recognize text locally or reconstruct tables from positioned lines. Select a
+#' model for your input, or use `model = "auto"` for mixed English PDFs.
+#'
+#' The default pleias-tables model needs embedded PDF text or positioned lines.
+#' Automatic routing uses embedded words where present, ppocr-v5-english on
+#' raster pages and pleias-tables for layout. Rotation or deskew forces raster
+#' processing. Corrected coordinates use PDF points for embedded words and
+#' pixels for raster pages. The raster controls apply to page readers. Pleias
+#' upright pages report rejected regions and skip table inference above 2048
+#' lines. Prepared math and handwriting lines require heights of 96 and 64
+#' pixels respectively.
+#'
+#' @param input A PDF or PNG path, a grayscale matrix or an RGB array with
+#'   values from 0 to 1. For positioned text, supply a data frame with text, x0, y0, x1 and y1
+#'   measured from the top left.
+#' @param model A supported formula ID, JSON path or "auto".
+#' @param preset Named settings controlling group membership or line review.
+#' @param pages Optional one-based PDF page numbers.
+#' @param width,height Page dimensions for positioned text, in box units.
+#' @param offline If TRUE, require checksum-verified cached files. Otherwise
+#'   download missing or corrupt artifacts.
+#' @param dpi PDF render resolution, 36 to 600 dots per inch.
+#' @param rotation Clockwise degrees (0, 90, 180 or 270), or "auto" to score
+#'   four orientations.
+#' @param deskew Estimate and correct up to five degrees of tilt on raster
+#'   pages.
+#' @param batch_size Number of detected crops per group for native Paddle page
+#'   readers, 1 to 64.
+#' @returns Page and layout readers return an `ocr_document` with formula,
+#'   preset and pages. Each page contains dimensions, lines and a list of
+#'   tables. Line readers return text, confidence, a review flag and
+#'   provenance.
+#' @seealso [ocr_install()], [ocr_text()], [ocr_tables()], [ocr_extract()]
+#' @export
+#' @examples
+#' \dontrun{
+#' doc <- ocr_read("report.pdf", model = "auto", pages = 1:2, offline = TRUE)
+#' ocr_text(doc)
+#' ocr_tables(doc, format = "wide")
+#' }
 ocr_read <- function(input, model="pleias-tables", preset="default",
                      pages=NULL, width=NULL, height=NULL, offline=FALSE,
                      dpi=150, rotation=0, deskew=FALSE, batch_size=1L) {

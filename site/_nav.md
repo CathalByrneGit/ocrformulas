@@ -4,5 +4,5 @@
 [Review and export](/review.html)
 [Recipes](/recipes.html)
 [Models](/models.html)
-[Manual](/manual.html)
+[Functions](/manual.html)
 [News](/news.html)

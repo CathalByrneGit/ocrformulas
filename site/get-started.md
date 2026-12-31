@@ -41,6 +41,8 @@ ocr_tables(doc, format = "wide")[[1]]
 
 ## Ask for a typed value
 
+Use [ocr_extract()](/manual/ocr-extract.html) with the document returned by [ocr_read()](/manual/ocr-read.html).
+
 ```r
 bill <- ocr_extract(doc, list(total = ocr_field("number", label = "Total Due")))
 bill$total

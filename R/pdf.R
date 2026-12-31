@@ -1,5 +1,25 @@
 # Paint the original raster over positioned selectable text. Use a common
 # canvas and letterbox pages of different sizes without stretching them.
+#' Create a searchable raster PDF
+#'
+#' Place selectable text underneath rendered page images. Use the same input
+#' that produced the document.
+#'
+#' Requires Cairo. Text positions are approximate. Different page sizes share a
+#' common canvas. Keep the original for vector graphics, annotations, links and
+#' accessibility metadata.
+#'
+#' @param result An OCR document from [ocr_read()].
+#' @param input Original PDF, PNG or image array used for recognition.
+#' @param file A new output path. Existing files are refused.
+#' @returns The new PDF path, invisibly.
+#' @seealso [ocr_read()], [ocr_text()]
+#' @export
+#' @examples
+#' \dontrun{
+#' doc <- ocr_read("invoice.png", "auto", offline = TRUE)
+#' ocr_searchable_pdf(doc, "invoice.png", "searchable.pdf")
+#' }
 ocr_searchable_pdf <- function(result,input,file) {
   stopifnot(inherits(result,"ocr_document"),text1(file),length(result$pages)>0)
   if (file.exists(file)) stop("Choose a new output file")

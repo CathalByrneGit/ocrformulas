@@ -17,6 +17,22 @@ pipelines <- c("recipe-v1","rel2-lines-v1","paddle-ctc-v1","paddle-page-v1",
 
 text1 <- function(x) is.character(x) && length(x)==1 && !is.na(x) && nzchar(x)
 
+#' Validate a local model formula
+#'
+#' Check the schema, allowed fields, artifact roles, revision pins, checksums
+#' and preset settings before loading a model.
+#'
+#' Validation checks the declared structure without downloading weights. Only
+#' use trusted catalogues. Model tensor compatibility requires an inference
+#' test.
+#'
+#' @param path Local formula JSON file.
+#' @returns The parsed formula, invisibly. Invalid formulas raise an error.
+#' @seealso [ocr_info()], [ocr_install()]
+#' @export
+#' @examples
+#' path <- system.file("formulas", "pleias-tables.json", package = "ocrformulas")
+#' ocr_validate(path)$pipeline
 ocr_validate <- function(path) {
   f <- jsonlite::parse_json(paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n"),
                           simplifyVector = FALSE)
@@ -72,6 +88,19 @@ ocr_validate <- function(path) {
   invisible(f)
 }
 
+#' Inspect a model or recipe
+#'
+#' Resolve a catalogue ID or JSON path and validate the formula without
+#' downloading model files.
+#'
+#' @param model A model ID from [ocr_models()] or the path to a local JSON
+#'   formula.
+#' @returns A list containing metadata, the pipeline, artifacts, presets and
+#'   any recipe steps.
+#' @seealso [ocr_models()], [ocr_validate()]
+#' @export
+#' @examples
+#' ocr_info("ppocr-v5-english")$presets
 ocr_info <- function(model = "pleias-tables") {
   if (text1(model) && endsWith(model, ".json")) return(ocr_validate(model))
   stopifnot(matches(model, "^[a-z][a-z0-9-]*\\z"))
@@ -81,6 +110,21 @@ ocr_info <- function(model = "pleias-tables") {
 }
 
 # Formulas whose pipeline this package does not implement are left out.
+#' List supported OCR models
+#'
+#' Discover formulas available in the active catalogue. Only pipelines
+#' implemented by this runtime are listed.
+#'
+#' The default catalogue ships with the package. Set
+#' `options(ocrformulas.catalogue = "path/to/formulas")` to use a local
+#' checkout.
+#'
+#' @returns A data frame with model ID, display name, version, pipeline and
+#'   available presets.
+#' @seealso [ocr_info()], [ocr_install()]
+#' @export
+#' @examples
+#' head(ocr_models())
 ocr_models <- function() {
   ids <- sub("[.]json$", "", list.files(catalogue(), "[.]json$"))
   runnable <- vapply(ids, function(id) {
@@ -96,6 +140,26 @@ ocr_models <- function() {
   }))
 }
 
+#' Cache verified model files
+#'
+#' Fetch pinned artifacts and verify their SHA-256 checksums. Reuse valid
+#' cached files across models.
+#'
+#' Use `options(ocrformulas.cache = "path/to/cache")` for a shared directory.
+#' For automatic reading, install both models shown below.
+#'
+#' @param model A model ID from [ocr_models()] or the path to a local JSON
+#'   formula.
+#' @param offline If TRUE, require checksum-verified cached files. Otherwise
+#'   download missing or corrupt artifacts.
+#' @returns A character vector of local file paths named by artifact role.
+#' @seealso [ocr_cache_info()], [ocr_read()]
+#' @export
+#' @examples
+#' \dontrun{
+#' ocr_install("ppocr-v5-english")
+#' ocr_install("pleias-tables")
+#' }
 ocr_install <- function(model = "pleias-tables", offline = FALSE) {
   fetch(ocr_info(model), offline)
 }
