@@ -16,6 +16,10 @@ rgb_input <- function(input) {
 }
 
 read_line <- function(input,f,preset,offline,paths=fetch(f,offline)) {
+  paddle_batch(list(input),f,preset,paths)[[1]]
+}
+
+paddle_tensor <- function(input) {
   input <- rgb_input(input)
   w <- ceiling(ncol(input)*48/nrow(input))
   if (w>3200) stop("Split long lines into shorter crops")
@@ -23,16 +27,38 @@ read_line <- function(input,f,preset,offline,paths=fetch(f,offline)) {
   resized <- input[sample_at(nrow(input),48),sample_at(ncol(input),w),3:1,drop=FALSE]
   x <- array(0,c(1,3,48,max(320,w)))
   x[1,,,seq_len(w)] <- aperm(resized*2-1,c(3,1,2))
+  x
+}
+
+# Equal-width groups preserve the padding used in single-line inference.
+paddle_batch <- function(inputs,f,preset,paths) {
+  tensors <- lapply(inputs,paddle_tensor)
+  widths <- vapply(tensors,function(x) dim(x)[4],integer(1))
   key <- paths[["network"]]
   if (is.null(sessions[[key]])) sessions[[key]] <- onnxr::onnx_model(key)
   alphabet <- paddle_alphabet(paths[["config"]])
-  probs <- onnxr::onnx_run(sessions[[key]],x,simplify=TRUE)[1,,]
+  results <- vector("list",length(inputs))
+  for (idx in split(seq_along(inputs),widths)) {
+    n <- length(idx)
+    x <- array(0,c(n,3,48,widths[idx[1]]))
+    for (j in seq_len(n)) x[j,,,] <- tensors[[idx[j]]]
+    out <- onnxr::onnx_run(sessions[[key]],x,simplify=TRUE)
+    stopifnot(length(dim(out))==3,dim(out)[1]==n)
+    for (j in seq_len(n)) {
+      z <- ctc_result(matrix(out[j,,,drop=FALSE],nrow=dim(out)[2]),alphabet)
+      results[[idx[j]]] <- c(z,list(review=z$confidence<f$presets[[preset]]$threshold,
+                                    formula=f,preset=preset))
+    }
+  }
+  results
+}
+
+ctc_result <- function(probs,alphabet) {
   stopifnot(ncol(probs)==length(alphabet))
   ids <- max.col(probs,"first")
   keep <- which(ids!=1 & c(TRUE,diff(ids)!=0))
   score <- if (length(keep)) mean(probs[cbind(keep,ids[keep])]) else 0
-  list(text=paste0(alphabet[ids[keep]],collapse=""),confidence=score,
-       review=score<f$presets[[preset]]$threshold,formula=f,preset=preset)
+  list(text=paste0(alphabet[ids[keep]],collapse=""),confidence=score)
 }
 
 # The classes of a PaddleOCR character list: a dictionary .txt (one class

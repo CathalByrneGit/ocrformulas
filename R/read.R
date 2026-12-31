@@ -21,12 +21,28 @@ pdf_lines <- function(w) {
 }
 
 ocr_read <- function(input, model="pleias-tables", preset="default",
-                     pages=NULL, width=NULL, height=NULL, offline=FALSE) {
+                     pages=NULL, width=NULL, height=NULL, offline=FALSE,
+                     dpi=150, rotation=0, deskew=FALSE, batch_size=1L) {
+  stopifnot(is.numeric(dpi),length(dpi)==1,is.finite(dpi),dpi>=36,dpi<=600,
+            identical(rotation,"auto") || (is.numeric(rotation) && length(rotation)==1 &&
+              rotation %in% c(0,90,180,270)),
+            is.logical(deskew),length(deskew)==1,!is.na(deskew),
+            is.numeric(batch_size),length(batch_size)==1,batch_size %in% 1:64,
+            is.logical(offline),length(offline)==1,!is.na(offline),text1(preset))
+  controls <- list(dpi=dpi,rotation=if(is.numeric(rotation)) as.numeric(rotation) else rotation,
+                   deskew=deskew,batch_size=as.integer(batch_size))
+  if (identical(model,"auto")) {
+    stopifnot(is.null(width),is.null(height))
+    return(auto_document(input,pages,preset,offline,controls))
+  }
   f <- ocr_info(model)
   stopifnot(matches(preset,"^[a-z][a-z0-9-]*\\z"), preset %in% names(f$presets))
+  if (f$pipeline=="recipe-v1") {
+    return(compile_recipe(f)(input,preset,pages,width,height,offline,controls))
+  }
   if (f$pipeline %in% c("paddle-page-v1","pleias-linenet-v1","pleias-upright-page-v1")) {
     stopifnot(is.null(width),is.null(height))
-    return(read_pages(input,f,preset,pages,offline))
+    return(read_pages(input,f,preset,pages,offline,controls=controls))
   }
   if (f$pipeline %in% c("myna-greedy-ink-v1","pleias-ctc-line-v1")) {
     stopifnot(is.null(pages),is.null(width),is.null(height))
@@ -45,6 +61,10 @@ ocr_read <- function(input, model="pleias-tables", preset="default",
     stopifnot(is.null(pages),is.null(width),is.null(height))
     return(read_line(input,f,preset,offline))
   }
+  read_layout(input,f,preset,pages,width,height,offline)
+}
+
+read_layout <- function(input,f,preset,pages,width,height,offline,headers=TRUE) {
   if (is.data.frame(input)) {
     stopifnot(is.null(pages),is.numeric(width),is.numeric(height),
               length(width)==1,length(height)==1)
@@ -74,14 +94,9 @@ ocr_read <- function(input, model="pleias-tables", preset="default",
     x <- x[order(round((x$y0+x$y1)/16),x$x0),]
     a <- features(x,width[j],height[j],m$glyph)
     out <- infer(m$net,a$f,a$ge)
-    list(page=pages[j],width=width[j],height=height[j],lines=x,
-         tables=lapply(decode(x,out,f$presets[[preset]]$threshold),resolve_headers))
+    tables <- decode(x,out,f$presets[[preset]]$threshold)
+    if (headers) tables <- lapply(tables,resolve_headers)
+    list(page=pages[j],width=width[j],height=height[j],lines=x,tables=tables)
   })
   structure(list(formula=f,preset=preset,pages=results),class="ocr_document")
-}
-
-ocr_tables <- function(result) {
-  stopifnot(inherits(result,"ocr_document"))
-  unname(do.call(c,lapply(result$pages,function(p)
-    lapply(p$tables,function(x) transform(x,page=p$page)))))
 }

@@ -1,3 +1,13 @@
+# ocrformulas 1.0.0
+
+The following milestones shipped together in 1.0.0.
+
+- **0.2 usability and recipes** — add schema 3 validation, typed line operations, page mapping, stateful equation decoding and layout recipes. Add text extraction, wide tables, printing, plotting and cache inspection.
+- **0.3 document processing** — route mixed PDFs page by page, correct orientation and skew, and support two-column reading order.
+- **0.4 performance** — batch equal-width native Paddle recognition inputs, release cached sessions and provide a reproducible benchmark.
+- **0.5 exports** — write Markdown, JSON, line CSV and searchable raster PDFs.
+- **1.0 stability** — preserve schema 1 and 2 readers and existing defaults, document the API and verification limits, and check packages on Linux, Windows and macOS.
+
 # ocrformulas 0.1.6
 
 - Read and install models directly from a local JSON formula. Supported pipelines use the artifact pins and presets supplied by the formula.

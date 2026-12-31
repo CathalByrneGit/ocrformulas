@@ -2,3 +2,4 @@
 ^site$
 
 ^\.github$
+^VERIFICATION[.]md$
