@@ -1,5 +1,5 @@
 # Constructors validate data before any model download or execution.
-compile_recipe <- function(f) {
+compile_line <- function(f) {
   stopifnot(is.list(f$steps),is.null(names(f$steps)),length(f$steps) %in% 1:8)
   bounded <- function(x) is.integer(x) && length(x)==1 && x>=1 && x<=4096
   scalar <- function(x) is.numeric(x) && length(x)==1 && is.finite(x)
@@ -73,13 +73,10 @@ compile_recipe <- function(f) {
                 tools::file_ext(f$artifacts[[p$dictionary]]$path) %in% c("txt","yml"),
                 is.logical(p$append_space),length(p$append_space)==1,!is.na(p$append_space))
       function(x,paths) {
-        chars <- c("",paddle_chars(paths[[p$dictionary]]),if(p$append_space) " ")
+        chars <- paddle_alphabet(paths[[p$dictionary]])
+        if (!p$append_space) chars <- chars[-length(chars)]
         stopifnot(length(dim(x))==3,dim(x)[1]==1,dim(x)[3]==length(chars))
-        prob <- matrix(x,ncol=length(chars))
-        ids <- max.col(prob,"first")
-        keep <- which(ids!=1 & c(TRUE,diff(ids)!=0))
-        score <- if(length(keep)) mean(prob[cbind(keep,ids[keep])]) else 0
-        list(text=paste0(chars[ids[keep]],collapse=""),confidence=score)
+        ctc_result(matrix(x,ncol=length(chars)),chars)
       }
     })
   types <- list("resize-nearest"=c("rgb","rgb"),"pack-nchw"=c("rgb","tensor"),
@@ -96,13 +93,14 @@ compile_recipe <- function(f) {
     type <- types[[op]][2]
   }
   if (type!="line") stop("Recipe must produce a line")
-  function(image,preset,offline) {
-    x <- rgb_input(image)
-    paths <- fetch(f,offline)
-    for (step in steps) x <- step(x,paths)
+  finish <- function(x,preset) {
     x$review <- x$confidence<f$presets[[preset]]$threshold
     x$formula <- f
     x$preset <- preset
     x
+  }
+  function(x,preset,paths) {
+    for (step in steps) x <- step(x,paths)
+    finish(x,preset)
   }
 }

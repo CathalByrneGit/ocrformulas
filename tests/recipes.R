@@ -25,3 +25,22 @@ bad <- f; bad$schema <- 2L
 stopifnot(!valid(bad))
 bad <- f; bad$pipeline <- "paddle-ctc-v1"
 stopifnot(!valid(bad))
+page <- ocr_info("ppocr-v5-english")
+page$schema <- 3L; page$pipeline <- "recipe-v1"
+page$steps <- list(list(op="detect-db",max_side=1280L),list(op="map-crops",steps=f$steps))
+stopifnot(valid(page))
+bad <- page; bad$steps[[2]]$steps <- page$steps
+stopifnot(!valid(bad))
+math <- ocr_info("pleias-math-line")
+math$schema <- 3L; math$pipeline <- "recipe-v1"
+math$steps <- list(list(op="encode-math1d"),list(op="greedy-kv",max_tokens=10L),
+                   list(op="decode-math1d"))
+stopifnot(valid(math))
+bad <- math; bad$steps[[2]]$max_tokens <- 0L
+stopifnot(!valid(bad))
+layout <- ocr_info()
+layout$schema <- 3L; layout$pipeline <- "recipe-v1"
+layout$steps <- list(list(op="rel2-layout"),list(op="resolve-headers"))
+stopifnot(valid(layout))
+bad <- layout; bad$steps <- rev(layout$steps)
+stopifnot(!valid(bad))

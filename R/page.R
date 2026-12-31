@@ -36,9 +36,9 @@ db_boxes <- function(prob) {
   Filter(Negate(is.null),boxes)
 }
 
-detect_lines <- function(img,paths,f,preset) {
+detect_lines <- function(img,paths,f,preset,recognize=NULL,max_side=1280,batch_size=1L) {
   size <- dim(img)[1:2]
-  dims <- pmax(32,32*round(size*min(1,1280/max(size))/32))
+  dims <- pmax(32,32*round(size*min(1,max_side/max(size))/32))
   idx <- function(k) floor((seq_len(dims[k])-0.5)*size[k]/dims[k])+1
   bgr <- img[idx(1),idx(2),3:1,drop=FALSE]
   norm <- sweep(sweep(bgr,3,c(.485,.456,.406)),3,c(.229,.224,.225),"/")
@@ -50,14 +50,21 @@ detect_lines <- function(img,paths,f,preset) {
   empty <- data.frame(text=character(),x0=integer(),y0=integer(),x1=integer(),
                       y1=integer(),confidence=numeric(),review=logical())
   if (!length(boxes)) return(empty)
-  lines <- lapply(boxes,function(box) {
-    b <- round(box*rep(rev(size/dim(prob)),2))
-    lo <- pmax(0,b[1:2]); hi <- pmin(rev(size),b[3:4])
-    crop <- img[(lo[2]+1):hi[2],(lo[1]+1):hi[1],,drop=FALSE]
-    z <- read_line(crop,f,preset,TRUE,paths)
-    data.frame(text=z$text,x0=lo[1],y0=lo[2],x1=hi[1],y1=hi[2],
-               confidence=z$confidence,review=z$review)
-  })
+  lines <- vector("list",length(boxes))
+  for (start in seq.int(1L,length(boxes),by=batch_size)) {
+    idx <- seq.int(start,min(length(boxes),start+batch_size-1L))
+    coords <- lapply(boxes[idx],function(box) {
+      b <- round(box*rep(rev(size/dim(prob)),2))
+      lo <- pmin(rev(size)-1,pmax(0,b[1:2]))
+      c(lo,pmax(lo+1,pmin(rev(size),b[3:4])))
+    })
+    crops <- lapply(coords,function(b) img[(b[2]+1):b[4],(b[1]+1):b[3],,drop=FALSE])
+    reads <- if (is.null(recognize)) paddle_batch(crops,f,preset,paths) else
+      lapply(crops,recognize,preset=preset,paths=paths)
+    lines[idx] <- Map(function(b,z)
+      data.frame(text=z$text,x0=b[1],y0=b[2],x1=b[3],y1=b[4],
+                 confidence=z$confidence,review=z$review),coords,reads)
+  }
   d <- do.call(rbind,lines)
   mid <- (d$y0+d$y1)/2
   rows <- integer(nrow(d))
@@ -73,28 +80,32 @@ detect_lines <- function(img,paths,f,preset) {
   d[order(rows,d$x0,d$y0,d$x1,d$y1),]
 }
 
-read_pages <- function(input,f,preset,pages,offline) {
-  pdf <- is.character(input) && length(input)==1 && grepl("[.]pdf$",input,ignore.case=TRUE)
-  if (pdf) {
-    if (!requireNamespace("pdftools",quietly=TRUE)) stop("Install pdftools for PDFs")
-    n <- pdftools::pdf_info(input)$pages
-    if (is.null(pages)) pages <- seq_len(n)
-    stopifnot(is.numeric(pages),length(pages)>0,all(pages %in% seq_len(n)))
-  } else {
-    stopifnot(is.null(pages))
-    pages <- 1L
-  }
+read_pages <- function(input,f,preset,pages,offline,recognize=NULL,max_side=1280,controls) {
+  pages <- page_numbers(input,pages)
   paths <- fetch(f,offline)
   result <- lapply(pages,function(i) {
-    if (pdf) {
-      rgba <- pdftools::pdf_render_page(input,page=i,dpi=150)
-      img <- rgb_input(aperm(array(as.numeric(rgba)/255,dim(rgba)),c(3,2,1)))
-    } else img <- rgb_input(input)
-    if (f$pipeline=="pleias-upright-page-v1") return(pleias_upright_page(img,i,f,preset,paths))
-    lines <- if (f$pipeline=="pleias-linenet-v1") hw_page(img,paths,f,preset) else
-      detect_lines(img,paths,f,preset)
-    list(page=i,width=ncol(img),height=nrow(img),lines=lines,
-         tables=list())
+    original <- page_image(input,i,controls$dpi)
+    read_angle <- function(angle) {
+      img <- turn_image(original,angle)
+      skew <- if (controls$deskew) skew_angle(img) else 0
+      img <- turn_image(img,skew)
+      if (f$pipeline=="pleias-upright-page-v1") {
+        p <- pleias_upright_page(img,i,f,preset,paths)
+      } else {
+        lines <- if (f$pipeline=="pleias-linenet-v1") hw_page(img,paths,f,preset) else
+          detect_lines(img,paths,f,preset,recognize,max_side,controls$batch_size)
+        p <- list(page=i,width=ncol(img),height=nrow(img),lines=lines,tables=list())
+      }
+      p$dpi <- controls$dpi
+      p$rotation <- angle
+      p$skew <- skew
+      p
+    }
+    if (!identical(controls$rotation,"auto")) return(read_angle(controls$rotation))
+    candidates <- lapply(c(0,90,180,270),read_angle)
+    score <- vapply(candidates,function(p)
+      sum(nchar(p$lines$text)*pmax(p$lines$confidence-.5,0)),numeric(1))
+    candidates[[which.max(score)]]
   })
   structure(list(formula=f,preset=preset,pages=result),class="ocr_document")
 }

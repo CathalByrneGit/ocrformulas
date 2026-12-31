@@ -18,7 +18,7 @@ pipelines <- c("recipe-v1","rel2-lines-v1","paddle-ctc-v1","paddle-page-v1",
 text1 <- function(x) is.character(x) && length(x)==1 && !is.na(x) && nzchar(x)
 
 ocr_validate <- function(path) {
-  f <- jsonlite::fromJSON(paste(readLines(path, warn = FALSE), collapse = "\n"),
+  f <- jsonlite::parse_json(paste(readLines(path, warn = FALSE), collapse = "\n"),
                           simplifyVector = FALSE)
   recipe <- identical(f$schema,3L)
   fields(f, c("schema","id","version","license","repository","revision",
@@ -36,7 +36,7 @@ ocr_validate <- function(path) {
     stopifnot(all(vapply(f$display, text1, logical(1))))
   }
   roles <- switch(f$pipeline,
-    "recipe-v1" = c("network","config"),
+    "recipe-v1" = recipe_roles(f),
     "myna-greedy-ink-v1" = c("network", "config"),
     "pleias-ctc-line-v1" = c("network", "vocabs"),
     "pleias-upright-page-v1" = c("detector", "manifest", "network", "vocabs", "layout", "glyphs"),
@@ -50,11 +50,11 @@ ocr_validate <- function(path) {
   fields(f$artifacts, roles)
   for (role in names(f$artifacts)) {
     a <- f$artifacts[[role]]
-    fields(a, c("path","sha256",if(role=="detector" && f$pipeline=="paddle-page-v1") c("repository","revision")),
+    fields(a, c("path","sha256",if(role=="detector" && (recipe || f$pipeline=="paddle-page-v1")) c("repository","revision")),
            if (recipe || identical(f$schema, 2L)) "size")
     if (!is.null(a$size)) stopifnot(is.numeric(a$size), length(a$size)==1,
                                     a$size>=1, a$size==round(a$size))
-    if (role=="detector" && f$pipeline=="paddle-page-v1") stopifnot(matches(a$repository,"^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+\\z"),
+    if (role=="detector" && (recipe || f$pipeline=="paddle-page-v1")) stopifnot(matches(a$repository,"^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+\\z"),
                                    matches(a$revision,"^[a-f0-9]{40}\\z"))
     stopifnot(matches(a$path, "^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+[.](onnx|npy|yml|json|txt)\\z"),
               matches(a$sha256, "^[a-f0-9]{64}\\z"))
