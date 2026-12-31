@@ -1,6 +1,6 @@
 Package: ocrformulas
 Title: Local Document Models from Versioned Formulas
-Version: 0.1.5
+Version: 0.1.6
 URL: https://cathalbyrnegit.github.io/ocrformulas/, https://github.com/CathalByrneGit/ocrformulas
 Authors@R: person("OCR Formulas contributors", role = c("aut", "cre"), email = "ocrformulas@example.org")
 Description: Validate and cache model artifacts for local document recognition.

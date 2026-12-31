@@ -36,7 +36,7 @@ both the model and hash. Model sessions stay in memory until R exits.
 
 ## Development
 
-From this repository root, install the package, prefetch the original three models, then
+From this repository root, install the package, prefetch `pleias-tables`, `ppocr-v5-english-line`, `ppocr-v5-english` and `pleias-math-line`, then
 run source("tools/verify.R") with ocr-formulas checked out alongside it.
 Run R CMD build and R CMD check --no-manual on the source archive.
 Tested on Linux x86-64, R 4.5.0, onnxr 0.1.2 (fcbcac0), ORT 1.25.1.

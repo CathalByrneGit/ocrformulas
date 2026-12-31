@@ -9,7 +9,7 @@ rgb_input <- function(input) {
   stopifnot(length(dim(input))==3,dim(input)[3] %in% 2:4)
   if (dim(input)[3] %in% c(2,4)) {
     alpha <- input[,,dim(input)[3]]
-    rgb <- if (dim(input)[3]==2) array(input[,,1],c(dim(input)[1:2],3)) else input[,,1:3]
+    rgb <- if (dim(input)[3]==2) array(input[,,1],c(dim(input)[1:2],3)) else input[,,1:3,drop=FALSE]
     input <- 1-(1-rgb)*as.numeric(alpha)
   }
   input
@@ -25,7 +25,7 @@ read_line <- function(input,f,preset,offline,paths=fetch(f,offline)) {
   x[1,,,seq_len(w)] <- aperm(resized*2-1,c(3,1,2))
   key <- paths[["network"]]
   if (is.null(sessions[[key]])) sessions[[key]] <- onnxr::onnx_model(key)
-  alphabet <- c("",paddle_chars(paths[["config"]])," ")
+  alphabet <- paddle_alphabet(paths[["config"]])
   probs <- onnxr::onnx_run(sessions[[key]],x,simplify=TRUE)[1,,]
   stopifnot(ncol(probs)==length(alphabet))
   ids <- max.col(probs,"first")
@@ -57,4 +57,12 @@ paddle_chars <- function(path) {
   chars[chars=="''"] <- "'"
   stopifnot(all(nchar(chars)>=1))
   chars
+}
+
+# fetch() supplies immutable, checksum-addressed dictionary paths.
+paddle_alphabet <- function(path) {
+  key <- paste0("alphabet:",path)
+  if (is.null(sessions[[key]]))
+    sessions[[key]] <- c("",paddle_chars(path)," ")
+  sessions[[key]]
 }

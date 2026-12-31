@@ -1,8 +1,20 @@
 pdf_lines <- function(w) {
   if (!nrow(w)) return(data.frame(text=character(),x0=numeric(),y0=numeric(),x1=numeric(),y1=numeric()))
-  w <- w[order(w$y,w$x),]
+  # Anchor each row to its first word so small offsets cannot accumulate.
+  mid <- w$y+w$height/2
+  ord <- order(mid,w$x)
+  row <- integer(nrow(w))
+  anchor <- ord[1L]
+  for (i in ord) {
+    if (mid[i]-mid[anchor] > 0.3*min(w$height[i],w$height[anchor]))
+      anchor <- i
+    row[i] <- anchor
+  }
+  ord <- order(mid[row],w$x)
+  row <- row[ord]
+  w <- w[ord,]
   gap <- w$x[-1]-(w$x+w$width)[-nrow(w)]
-  id <- cumsum(c(TRUE,diff(w$y)!=0 | gap>0.65*w$height[-1] | gap< -1))
+  id <- cumsum(c(TRUE,diff(row)!=0 | gap>0.65*w$height[-1] | gap< -1))
   do.call(rbind,lapply(split(w,id),function(z)
     data.frame(text=paste(z$text,collapse=" "),x0=min(z$x),y0=min(z$y),
                x1=max(z$x+z$width),y1=max(z$y+z$height))))
