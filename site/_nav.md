@@ -1,0 +1,8 @@
+[ocrformulas](/index.html)
+[Get started](/get-started.html)
+[Extract fields](/extraction.html)
+[Review and export](/review.html)
+[Recipes](/recipes.html)
+[Models](/models.html)
+[Manual](/manual.html)
+[News](/news.html)

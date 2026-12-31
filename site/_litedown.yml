@@ -4,6 +4,9 @@ site:
 output:
   html:
     meta:
+      css: ["@default", "/ocrformulas.css"]
+      lang: en
+      include_before: "_nav.md"
       include_after: "_footer.md"
     options:
       number_sections: true

@@ -23,7 +23,7 @@ ocr_unload()
 \method{as.data.frame}{ocr_document}(x, row.names = NULL, optional = FALSE, ...)
 }
 \arguments{
-\item{result, x}{A document returned by ocr_read. Text, Markdown and JSON also accept line results.}
+\item{result, x}{A document returned by ocr_read. Text, Markdown and JSON also accept line results. JSON also accepts extracted values and omits their audit metadata.}
 \item{order}{Use model order or try a single clear vertical gutter, reading left then right.}
 \item{file}{A file path. CSV overwrites existing files. PDF requires a new path.}
 \item{input}{Original source PDF, PNG or image array used for recognition.}

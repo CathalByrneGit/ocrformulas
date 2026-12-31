@@ -4,14 +4,14 @@ Run document recognition locally in R with checksum-verified ONNX models.
 The [catalogue](https://github.com/CathalByrneGit/ocr-formulas) supplies
 weights, operation settings and verification fixtures. See the
 [API reference](https://cathalbyrnegit.github.io/ocrformulas/manual.html),
-[release history](NEWS.md) and [verification results](#verification).
+[release history](https://cathalbyrnegit.github.io/ocrformulas/news.html) and [verification results](#verification).
 
 ## Read a document
 
 ```r
 install.packages(c("digest", "jsonlite", "onnxr", "pdftools", "png", "remotes"))
 onnxr::onnx_install()
-remotes::install_github("CathalByrneGit/ocrformulas@v1.0.0")
+remotes::install_github("CathalByrneGit/ocrformulas")
 
 library(ocrformulas)
 ocr_install("ppocr-v5-english")
@@ -30,6 +30,31 @@ footer. Force ppocr-v5-english on partial or unreliable text layers. Use
 `pages` to select PDF pages in a specific order. A page's `source` in auto
 mode identifies embedded text (PDF points) or OCR (pixels). Coordinates
 start at the top left of each corrected page.
+
+## Extract typed fields
+
+Define one record with named fields. Repeated table rows become a data frame.
+Use the [sample invoice](https://github.com/CathalByrneGit/ocr-formulas/blob/main/fixtures/invoices/invoice.png)
+with the models installed above.
+
+```r
+invoice <- ocr_object(
+  number = ocr_field(label = c("Invoice Number", "Invoice No")),
+  customer = ocr_field(label = "Bill to", position = "below"),
+  total = ocr_field("number", label = c("Total Due", "Total"), min = 0),
+  items = ocr_array(ocr_object(sku = "string", qty = "integer"))
+)
+bill <- ocr_extract("invoice.png", invoice, offline = TRUE)
+bill$total
+# [1] 203.57
+bill$items
+subset(ocr_evidence(bill), review)
+```
+
+[Get started](https://cathalbyrnegit.github.io/ocrformulas/get-started.html)
+or [write a reusable extraction schema](https://cathalbyrnegit.github.io/ocrformulas/extraction.html).
+Labels and geometry determine matches. Check the evidence for ambiguous,
+missing or positionally aligned values. Confidence is the OCR line score.
 
 ## Review and export
 
@@ -101,6 +126,6 @@ both a model and its expected hash.
 
 ## Verification
 
-The [verification record](VERIFICATION.md) describes the fixtures, tested
+The [verification record](https://github.com/CathalByrneGit/ocrformulas/blob/main/VERIFICATION.md) describes the fixtures, tested
 versions, timing and limitations. Run `R CMD build .` and
-`R CMD check --no-manual ocrformulas_1.0.0.tar.gz` for the offline tests.
+`R CMD check --no-manual ocrformulas_1.1.0.tar.gz` for the offline tests.
