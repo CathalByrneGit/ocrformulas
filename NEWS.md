@@ -1,3 +1,9 @@
+# ocrformulas 1.1.0
+
+- Extract typed records, repeated fields and table rows using local R or JSON schemas.
+- Inspect source boxes, raw values, OCR confidence and review status with ocr_evidence().
+- Follow the new litedown guides for installation, extraction, review and recipes.
+
 # ocrformulas 1.0.0
 
 The following milestones shipped together in 1.0.0.

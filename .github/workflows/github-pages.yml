@@ -45,11 +45,14 @@ jobs:
           site-dir: 'site'
           cleanup: 'rm -f catalogue.R *.Rmd *.yml _* articles/*.Rmd doc/*.Rmd && rm -rf playground'
 
-      - name: Verify the homepage, reference and model index
+      - name: Verify guides, navigation, stylesheet and reference
         run: |
           set -eu
-          for page in index manual models; do
+          test -s site/ocrformulas.css
+          for page in index get-started extraction review recipes manual models news; do
             test -s "site/$page.html"
+            grep -q 'extraction.html' "site/$page.html"
+            grep -q 'ocrformulas.css' "site/$page.html"
           done
 
       # PR builds: upload the rendered site as a downloadable preview artifact.

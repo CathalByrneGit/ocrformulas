@@ -66,7 +66,20 @@ plot.ocr_document <- function(x,page=1L,...) {
 }
 
 ocr_json <- function(result) {
-  jsonlite::toJSON(unclass(result),auto_unbox=TRUE,na="null",digits=NA,dataframe="rows")
+  schema <- attr(result,"ocr_schema",exact=TRUE)
+  if (is.null(schema)) {
+    result <- unclass(result)
+  } else {
+    # Preserve the shape of one-element arrays when auto_unbox is enabled.
+    encode <- function(x,s) {
+      if (s$type=="object") return(Map(encode,x,s$properties))
+      if (s$type=="array" && s$items$type!="object") return(I(x))
+      x
+    }
+    attr(result,"ocr_schema") <- attr(result,"evidence") <- NULL
+    result <- encode(result,schema)
+  }
+  jsonlite::toJSON(result,auto_unbox=TRUE,na="null",digits=NA,dataframe="rows")
 }
 
 ocr_csv <- function(result,file) {
