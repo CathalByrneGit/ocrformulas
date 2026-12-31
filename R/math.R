@@ -9,7 +9,7 @@ math_vocab <- function(v) {
   parts
 }
 
-math_text <- function(ids,parts) {
+math_decode <- function(ids,parts) {
   toks <- unlist(parts[ids[ids>3L]+1L],use.names=FALSE)
   close <- c("}1",")1","]1","\\right)1","\\right]1","\\right}1","\\right|1")
   out <- seg <- character()
@@ -32,8 +32,10 @@ math_text <- function(ids,parts) {
     prior <- c(prior,if (t=="\u2423") " " else t)
     if (math) seg <- prior else out <- prior
   }
-  paste(out,collapse="")
+  list(text=paste(c(out,seg),collapse=""), incomplete=math)
 }
+
+math_text <- function(ids,parts) math_decode(ids,parts)$text
 
 math_line <- function(input,f,preset,offline,paths=fetch(f,offline)) {
   img <- rgb_input(input)
@@ -69,6 +71,7 @@ math_line <- function(input,f,preset,offline,paths=fetch(f,offline)) {
     scores <- c(scores,1/sum(exp(logits-max(logits))))
   }
   score <- if (length(ids)) mean(scores) else 0
-  list(text=math_text(ids,m$parts),confidence=score,tokens=ids,
-       review=score<f$presets[[preset]]$threshold || token!=2L,formula=f,preset=preset)
+  decoded <- math_decode(ids,m$parts)
+  list(text=decoded$text,confidence=score,tokens=ids,
+       review=score<f$presets[[preset]]$threshold || token!=2L || decoded$incomplete,formula=f,preset=preset)
 }

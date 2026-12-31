@@ -32,7 +32,8 @@ or RGB array of values between zero and one.}
 \value{A catalogue data frame, formula list (invisible for validation), named
 artifact paths for installation, or a document with pages and line groups.
 Paddle page mode also accepts scanned PDFs and returns document pages with pixel boxes at 150 DPI. Paddle line mode returns text, confidence, review flag and provenance. ocr_tables
-returns a list of long data frames with one row per source line.}
+returns a list of long data frames with one row per source line.
+Upright Pleias pages include a \code{rejected} data frame with coordinates, a review flag and a reason for each skipped crop or empty recognition. These pages warn and return lines without tables above 2048 recognized lines. Math lines preserve unfinished expressions and flag them for review.}
 \details{Set options ocrformulas.catalogue and ocrformulas.cache to local
 directories. Model files download from Hugging Face when missing unless offline.
 The pleias-tables profile uses embedded text and geometry only.

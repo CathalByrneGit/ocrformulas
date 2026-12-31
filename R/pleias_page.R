@@ -34,31 +34,48 @@ pleias_upright_page <- function(img, page, f, preset, paths) {
                         scale,size,cfg$det_thr)
   line_formula <- f
   line_formula$pipeline <- "pleias-ctc-line-v1"
-  reads <- lapply(boxes,function(b) {
-    h <- b[4L]-b[2L]
-    pad <- .09*h
-    w <- round((b[3L]-b[1L]+2*pad)*64/(h+2*pad))
-    if (w<8 || w>4096) return(NULL)
-    lo <- floor(pmax(0,b[1:2]-pad))+1L
-    hi <- ceiling(pmin(rev(size),b[3:4]+pad))
-    crop <- gray[seq.int(lo[2L],hi[2L]),seq.int(lo[1L],hi[1L]),drop=FALSE]
-    read <- hw_line(hw_resize(crop,64L,w)/255,line_formula,preset,TRUE,
-                    paths[c("network","vocabs")])
-    if (!nzchar(read$text)) return(NULL)
-    data.frame(text=read$text,x0=b[1L],y0=b[2L],x1=b[3L],y1=b[4L],
-               confidence=read$confidence,review=read$review)
-  })
-  lines <- do.call(rbind,reads)
+  regions <- upright_regions(boxes,gray,function(crop)
+    hw_line(crop,line_formula,preset,TRUE,paths[c("network","vocabs")]))
+  lines <- regions$lines
   tables <- list()
-  if (is.null(lines)) {
-    lines <- data.frame(text=character(),x0=numeric(),y0=numeric(),
-                        x1=numeric(),y1=numeric(),confidence=numeric(),review=logical())
-  } else {
-    lines <- lines[order(round((lines$y0+lines$y1)/16),lines$x0),]
+  if (nrow(regions$rejected))
+    warning("Page ",page," has ",nrow(regions$rejected)," rejected regions. See $rejected.")
+  if (nrow(lines)>2048L) {
+    warning("Skipping table inference on page ",page," with more than 2048 lines")
+  } else if (nrow(lines)) {
     m <- load_rel2(c(network=paths[["layout"]],glyphs=paths[["glyphs"]]))
     a <- features(lines,size[2L],size[1L],m$glyph)
     out <- infer(m$net,a$f,a$ge)
     tables <- lapply(decode(lines,out,.5),resolve_headers)
   }
-  list(page=page,width=size[2L],height=size[1L],lines=lines,tables=tables)
+  list(page=page,width=size[2L],height=size[1L],lines=lines,tables=tables,
+       rejected=regions$rejected)
+}
+
+upright_regions <- function(boxes,gray,recognize) {
+  size <- dim(gray)
+  empty <- data.frame(text=character(),x0=numeric(),y0=numeric(),
+                      x1=numeric(),y1=numeric(),confidence=numeric(),review=logical(),
+                      reason=character())
+  reads <- lapply(boxes,function(b) {
+    region <- function(reason,text="",confidence=0,review=TRUE)
+      data.frame(text=text,x0=b[1L],y0=b[2L],x1=b[3L],y1=b[4L],
+                 confidence=confidence,review=review,reason=reason)
+    h <- b[4L]-b[2L]
+    pad <- .09*h
+    w <- round((b[3L]-b[1L]+2*pad)*64/(h+2*pad))
+    if (w<8) return(region("crop_too_narrow"))
+    if (w>4096) return(region("crop_too_wide"))
+    lo <- floor(pmax(0,b[1:2]-pad))+1L
+    hi <- ceiling(pmin(rev(size),b[3:4]+pad))
+    crop <- gray[seq.int(lo[2L],hi[2L]),seq.int(lo[1L],hi[1L]),drop=FALSE]
+    read <- recognize(hw_resize(crop,64L,w)/255)
+    if (!nzchar(read$text)) return(region("empty_text"))
+    region("",read$text,read$confidence,read$review)
+  })
+  all_regions <- do.call(rbind,c(list(empty),reads))
+  rejected <- nzchar(all_regions$reason)
+  lines <- all_regions[!rejected,names(empty)!="reason",drop=FALSE]
+  lines <- lines[order(round((lines$y0+lines$y1)/16),lines$x0),]
+  list(lines=lines,rejected=all_regions[rejected,,drop=FALSE])
 }
