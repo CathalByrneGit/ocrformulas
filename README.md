@@ -3,7 +3,7 @@
 Run document recognition locally in R with checksum-verified ONNX models.
 The [catalogue](https://github.com/CathalByrneGit/ocr-formulas) supplies
 weights, operation settings and verification fixtures. See the
-[API reference](https://cathalbyrnegit.github.io/ocrformulas/manual.html),
+[Function reference](https://cathalbyrnegit.github.io/ocrformulas/manual.html),
 [release history](https://cathalbyrnegit.github.io/ocrformulas/news.html) and [verification results](#verification).
 
 ## Read a document

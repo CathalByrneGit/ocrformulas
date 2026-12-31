@@ -96,6 +96,39 @@ extract_rows <- function(doc,s,path,record) {
   as.data.frame(Map(typed_values,values,cols),check.names=FALSE,stringsAsFactors=FALSE)
 }
 
+#' Extract typed fields and repeated rows
+#'
+#' Apply a named schema to recognized lines and tables. Pass an existing
+#' document to try another schema without repeating inference.
+#'
+#' Multiple scalar matches stay missing unless a resolver selects a candidate.
+#' Arrays collect matches across pages. Use only trusted schemas and resolver
+#' functions.
+#'
+#' @param input An existing OCR document or an input accepted by the selected
+#'   page reader.
+#' @param schema A named list of field specifications, an object or array of
+#'   objects, or a path to a local JSON file containing one of these.
+#' @param model Model passed to [ocr_read()] for new inputs.
+#' @param ... Additional arguments to [ocr_read()] for new inputs.
+#' @param resolve Optional trusted R function taking a field specification,
+#'   candidate evidence data frame and document. Return a single candidate row
+#'   index or NULL to abstain. Called only for ambiguous scalar labels.
+#' @returns A named list for an object or a data frame for an array of objects.
+#'   Missing or invalid scalars become typed NA values. Missing arrays have
+#'   length or row count zero. Use [ocr_evidence()] to inspect status and
+#'   location.
+#' @seealso [ocr_object()], [ocr_field()], [ocr_array()], [ocr_evidence()]
+#' @export
+#' @examples
+#' invoice <- ocr_object(
+#'   number = ocr_field(label = "Invoice No"),
+#'   total = ocr_field("number", label = "Total Due", min = 0)
+#' )
+#' \dontrun{
+#' bill <- ocr_extract("invoice.png", invoice, offline = TRUE)
+#' bill$total
+#' }
 ocr_extract <- function(input,schema,model="auto",...,resolve=NULL) {
   stopifnot(is.null(resolve) || is.function(resolve))
   schema <- extraction_schema(schema)
@@ -149,6 +182,25 @@ ocr_extract <- function(input,schema,model="auto",...,resolve=NULL) {
   result
 }
 
+#' Trace extracted fields to source lines
+#'
+#' Inspect the evidence attached to an extraction. Confidence measures
+#' recognition of the source line. Review the field assignment separately.
+#'
+#' Missing, ambiguous, invalid, positional and resolver-selected values are
+#' identified separately. Missing optional fields do not require review.
+#'
+#' @param result An unmodified result from [ocr_extract()].
+#' @returns A data frame with field path, status, review flag, page, line, raw
+#'   value, confidence and bounding box. Embedded text can lack confidence.
+#' @seealso [ocr_extract()], [ocr_field()]
+#' @export
+#' @examples
+#' \dontrun{
+#' doc <- ocr_read("invoice.png", "auto", offline = TRUE)
+#' bill <- ocr_extract(doc, list(total = "number"))
+#' subset(ocr_evidence(bill), review)
+#' }
 ocr_evidence <- function(result) {
   evidence <- attr(result,"evidence",exact=TRUE)
   if (is.null(evidence)) stop("Expected an ocr_extract result")

@@ -1,5 +1,11 @@
 site:
   exclude: ["code.Rmd", "playground"]
+  manual:
+    Read documents: [ocr_read, ocr_text, ocr_tables, results]
+    Extract fields: [ocr_extract, ocr_object, ocr_field, ocr_array, ocr_evidence]
+    Export results: [ocr_csv, ocr_json, ocr_markdown, ocr_searchable_pdf]
+    Manage models: [ocr_models, ocr_info, ocr_validate, ocr_install, ocr_cache_info, ocr_unload]
+    Overview: [ocrformulas]
 
 output:
   html:
