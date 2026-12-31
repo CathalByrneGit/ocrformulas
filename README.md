@@ -41,3 +41,19 @@ run source("tools/verify.R") with ocr-formulas checked out alongside it.
 Run R CMD build and R CMD check --no-manual on the source archive.
 Tested on Linux x86-64, R 4.5.0, onnxr 0.1.2 (fcbcac0), ORT 1.25.1.
 Replace the placeholder maintainer address before publication.
+
+## Experimental line recipes for 0.2.0
+
+The companion catalogue’s design/recipes branch contains two self-contained
+schema 3 formulas in recipes/. Use the development version of this package.
+
+```r
+formula <- "../ocr-formulas/recipes/english-line.json"
+ocr_install(formula)
+ocr_read("../ocr-formulas/fixtures/line.png", formula, offline = TRUE)
+```
+
+With both recipes cached, run `source("tools/recipe-demo.R")` from this
+package root to compare both readers with their legacy equivalents.
+Only use trusted formulas. The compiler checks operation types and parameters.
+Model compatibility and output shapes still require inference tests.

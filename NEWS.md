@@ -1,3 +1,7 @@
+# ocrformulas (development version)
+
+- Add experimental schema 3 line recipes with typed operations for single-input and width-aware recognition.
+
 # ocrformulas 0.1.6
 
 - Read and install models directly from a local JSON formula. Supported pipelines use the artifact pins and presets supplied by the formula.
